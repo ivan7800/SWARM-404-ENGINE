@@ -46,14 +46,15 @@ async function github(path,fetcher,limit=MAX_TREE){
  return JSON.parse(text);
  }finally{clearTimeout(timer);}
 }
-export async function inspectRepo(value,fetcher=fetch){
+export async function inspectRepo(value,fetcher=fetch,pinnedCommit=null){
+ if(pinnedCommit!==null&&!shaPattern.test(pinnedCommit))throw Error('Commit solicitado inválido');
  const repo=parseRepo(value),base='/repos/'+encodeURIComponent(repo.owner)+'/'+encodeURIComponent(repo.name);
  const meta=await github(base,fetcher,1000000);
  if(meta.private!==false||typeof meta.default_branch!=='string'||!meta.default_branch||meta.default_branch.length>250)throw Error('Solo repositorios públicos con rama predeterminada.');
- const commit=await github(base+'/commits/'+encodeURIComponent(meta.default_branch),fetcher,2000000);
- if(!shaPattern.test(commit.sha)||!shaPattern.test(commit.commit?.tree?.sha))throw Error('No se pudo fijar el commit.');
+ const commit=await github(base+'/commits/'+encodeURIComponent(pinnedCommit??meta.default_branch),fetcher,2000000);
+ if((pinnedCommit!==null&&commit.sha?.toLowerCase()!==pinnedCommit.toLowerCase())||!shaPattern.test(commit.sha)||!shaPattern.test(commit.commit?.tree?.sha))throw Error('No se pudo fijar el commit.');
  const tree=await github(base+'/git/trees/'+commit.commit.tree.sha+'?recursive=1',fetcher),inv=inventory(tree);
- return {...repo,branch:meta.default_branch,commit:commit.sha,treeSha:commit.commit.tree.sha,...inv,observations:observations(tree,inv)};
+ return {...repo,branch:pinnedCommit?'commit fijado':meta.default_branch,commit:commit.sha,treeSha:commit.commit.tree.sha,...inv,observations:observations(tree,inv)};
 }
 export async function readBlob(repo,entry,fetcher=fetch){
  if(!eligible(entry)||!repo.files.some(f=>f.path===entry.path&&f.sha===entry.sha))throw Error('Archivo fuera del inventario permitido.');
