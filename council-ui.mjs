@@ -43,7 +43,7 @@ function clearPreview(){repoPreview=null;$('repoPreviewBox').hidden=true;$('repo
 function renderRepoFiles(){
  const q=$('repoFilter').value.toLowerCase(),matched=repoData?.files.filter(f=>f.path.toLowerCase().includes(q))??[],select=$('repoFile'),previous=select.value;
  select.replaceChildren(...matched.slice(0,200).map(f=>new Option(f.path+' · '+f.size+' B',f.path)));
- if(matched.slice(0,200).some(f=>f.path===previous))select.value=previous;
+ if(matched.slice(0,200).some(f=>f.path===previous))select.value=previous;else if(matched.length)select.selectedIndex=0;
  $('repoFileCount').textContent=matched.length+' coincidencias · hasta 200 visibles; utiliza el filtro.';
  if(repoPreview&&repoPreview.entry.path!==select.value)clearPreview();renderRepoControls();
 }
@@ -74,7 +74,7 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('prompt').
 $('accept').onclick=()=>{if(!session||busy)return;const text=$('answer').value.trim(),role=session.input.roles[session.results.length];if(!role||!text||text.length>MAX_OUTPUT){status('Introduce una respuesta de hasta 5000 caracteres.');return;}session.results.push({role,text,source:'Respuesta manual aportada por el usuario (origen no comprobado)'});$('answer').value='';status('Respuesta registrada.');render();};
 $('run').onclick=async()=>{if(!session||busy||webEdition||$('provider').value!=='ollama')return;const model=$('model').value;if(!model)return;if(!confirm('¿Enviar la tarea, evidencias y respuestas anteriores a tu Ollama configurado?'))return;busy=true;running=true;stop=false;render();try{while(!stop&&session.results.length<session.input.roles.length){const role=session.input.roles[session.results.length];status('Ejecutando '+ROLES.find(r=>r.id===role).name+'…');const r=await request('/api/council',{model,...promptFor(session.input,role,session.results)});if(typeof r.text!=='string'||!r.text.trim()||r.text.length>MAX_OUTPUT)throw Error('Respuesta inválida');session.results.push({role,text:r.text,source:'Ollama · '+model+(r.truncated?' · respuesta limitada':'')});render();}status(stop?'Detenido. Puedes reanudar o exportar.':'Equipo completado. Revisa las conclusiones.');}catch(e){status('Análisis interrumpido: '+e.message+' · Conservados los resultados anteriores.');}finally{busy=false;running=false;stop=false;render();}};
 $('stop').onclick=()=>{stop=true;status('Se detendrá cuando termine el agente actual.');render();};
-$('reset').onclick=()=>{if(busy)return;if(session&&!confirm('¿Cerrar esta tarea? Guarda o exporta antes si quieres conservarla.'))return;session=null;evidence=[];$('title').value='';$('task').value='';$('answer').value='';status('Nueva tarea.');render();};
+$('reset').onclick=()=>{if(busy)return;if(session&&!confirm('¿Cerrar esta tarea? Guarda o exporta antes si quieres conservarla.'))return;session=null;evidence=[];repoData=null;clearPreview();$('repoDetails').hidden=true;$('repoUrl').value='';repoStatus('');$('title').value='';$('task').value='';$('answer').value='';status('Nueva tarea.');render();};
 function download(raw,type,name){const u=URL.createObjectURL(new Blob([raw],{type})),a=el('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 $('markdown').onclick=()=>{if(session)download(report(session.input,session.results),'text/markdown','swarm-intelligence.md');};
 $('json').onclick=()=>{if(session)download(JSON.stringify(session,null,2),'application/json','swarm-intelligence.json');};
