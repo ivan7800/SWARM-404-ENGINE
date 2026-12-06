@@ -1,4 +1,4 @@
-# SWARM-404 Intelligence Studio — 2.0 RC4
+# SWARM-404 Intelligence Studio — 2.0 RC5
 
 Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intelligence Studio** desde el Command Center o `council.html`.
 
@@ -10,6 +10,14 @@ Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intel
 - En Desktop: instala Python 3.10+ y Ollama, descarga un modelo local (p. ej. `ollama pull qwen2.5:3b`), ejecuta `python server.py --open-browser` desde el repositorio y abre `http://127.0.0.1:8040/council.html`. Detecta modelos, prepara el equipo y ejecuta los agentes. El tiempo depende de hardware y modelo. Cada solicitud tiene un límite de 120 segundos; si falla, conserva resultados parciales. Detener finaliza después del agente activo.
 - Auditoría GitHub: introduce una URL pública, examina el árbol fijado a un commit de la rama predeterminada, selecciona archivos de texto y añade rangos de líneas a las evidencias. El navegador consulta exclusivamente la API pública de GitHub sin token; requiere conexión y está sujeto a cuota y CORS. No se descargan ni ejecutan repositorios completos, no se consultan repositorios privados, y no se escriben cambios. Los candidatos excluyen archivos binarios, grandes, enlaces simbólicos y nombres habituales de secretos; esto no detecta secretos dentro del código. El inventario ofrece observaciones por nombre, no una auditoría de seguridad completa. Revisa cada fragmento antes de incorporarlo. Exporta informes para usar en Game Studio; la integración automática con Game Studio sigue pendiente. Los proveedores externos se configuran solo en Desktop.
 - No subas secretos, credenciales ni datos corporativos no autorizados. Las copias locales incluyen evidencia y resultados; el almacenamiento del navegador no está cifrado por la aplicación. Revisa la configuración de Ollama antes de enviar datos. El servidor escucha solo en 127.0.0.1 y no admite redirecciones ni modelos con sufijos cloud conocidos; la configuración de Ollama sigue siendo responsabilidad del usuario. Los documentos se tratan como datos no confiables, pero eso no garantiza inmunidad a prompt injection.
+
+## Memoria de proyectos (RC5)
+
+En Intelligence Studio, crea un proyecto de memoria y archiva explícitamente auditorías, sesiones completas, notas documentales o decisiones. Cada proyecto vive en una biblioteca IndexedDB independiente de las copias de sesión anteriores y de los mundos simulados. Hasta 20 proyectos, 60 registros por proyecto, 500.000 bytes por registro y 5 MB por proyecto; el navegador puede imponer cuotas inferiores. La exportación JSON incluye los datos archivados; la importación crea una copia independiente y valida el formato. No hay sincronización cloud ni cifrado de aplicación. Exporta copias antes de limpiar datos del navegador.
+
+Busca texto localmente (sin IA) o, en Desktop, selecciona un modelo Ollama de embeddings instalado y autoriza el envío de la consulta y hasta 20 fragmentos candidatos. Es una reordenación semántica acotada, no un índice vectorial persistente ni una búsqueda exhaustiva. GitHub Pages mantiene la búsqueda textual sin API. Selecciona un registro para revisar el fragmento y añadirlo como evidencia histórica de una tarea nueva; no se agrega memoria automáticamente a los prompts. Puedes restaurar una sesión archivada con confirmación.
+
+Las auditorías archivadas conservan recuentos, ubicaciones, cobertura y errores, pero no el código fuente ni el grafo de dependencias del informe completo. Compara dos auditorías del mismo repositorio y conjunto de reglas, agrupadas por ruta y regla. Solo compara archivos leídos en ambas y sin truncamiento de hallazgos; las diferencias son recuentos de candidatos, no pruebas de corrección o regresión. Exporta la comparación o adjunta un resumen al equipo. Las pruebas semánticas utilizan vectores controlados; la inferencia con Ollama real depende del modelo instalado.
 
 ## Auditoría estática automática (RC4)
 
