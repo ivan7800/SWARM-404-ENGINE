@@ -1,6 +1,7 @@
 /* Cache only the static, explicitly listed app assets; never API calls or user data. */
 const PREFIX='swarm404:'+self.registration.scope+':';
-const CACHE=PREFIX+'__BUILD_HASH__';
+const BUILD='__BUILD_HASH__';
+const CACHE=PREFIX+BUILD;
 const FILES=__FILES__;
 const root=new URL(self.registration.scope);
 const urls=new Set(FILES.map(f=>new URL(f,root).href));
@@ -15,14 +16,18 @@ async function installVerified(){
    versioned.searchParams.set('swarm-build',CACHE.slice(PREFIX.length));
    const response=await fetch(versioned,{cache:'no-store',credentials:'same-origin',redirect:'error'});
    if(!response.ok)throw Error('Asset unavailable');
-   const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+   const bytes=await response.arrayBuffer();
+   const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
    if(actual!==hashes[name])throw Error('Asset version mismatch');
-   await cache.put(canonical.href,response);
+   // Strip upstream URL, Vary and encoding metadata; cache only verified decoded bytes.
+   const headers=new Headers({'Content-Type':response.headers.get('Content-Type')||'application/octet-stream','X-Swarm-Build':BUILD,'Cache-Control':'no-store'});
+   await cache.put(canonical.href,new Response(bytes,{status:200,headers}));
   }
  }catch(e){await caches.delete(CACHE);throw e;}
 }
 self.addEventListener('install',event=>event.waitUntil(installVerified()));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('message',event=>{if(event.data?.type==='swarm-build-info'&&event.ports[0])event.ports[0].postMessage({build:BUILD,cache:CACHE});});
 self.addEventListener('fetch',event=>{
  const req=event.request;if(req.method!=='GET')return;
  const u=new URL(req.url);if(u.origin!==root.origin)return;
