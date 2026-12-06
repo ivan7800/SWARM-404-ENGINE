@@ -19,7 +19,7 @@ with TemporaryDirectory() as tmp:
                 page.select_option('#palette',palette);assert page.locator('html').get_attribute('data-palette')==palette
             for style in ('solid','terminal','glass'):
                 page.select_option('#surfaceStyle',style);assert page.locator('html').get_attribute('data-surface')==style
-            page.select_option('#motionStyle','reduced');page.select_option('#palette','ocean');page.reload();assert page.locator('#palette').input_value()=='ocean';assert page.locator('#motionStyle').input_value()=='reduced'
+            page.select_option('#motionStyle','reduced');page.select_option('#palette','ocean');page.reload();page.wait_for_function("document.documentElement.dataset.palette === 'ocean'");assert page.locator('#palette').input_value()=='ocean';assert page.locator('#motionStyle').input_value()=='reduced'
             page.click('#step');page.click('#save');page.reload();page.click('#load');assert 'Turno 1' in page.locator('#stats').inner_text()
             page.select_option('#template','scifi');page.click('#applyTemplate');assert '24' in page.locator('#stats').inner_text();page.click('#run');page.click('#researchRun');assert page.locator('#researchSummary > div').count()==5
             page.evaluate('scrollTo(0,0)');page.screenshot(path=os.environ.get('SWARM_WEB_SCREENSHOT','/tmp/swarm-web.png'));page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
