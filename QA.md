@@ -1,3 +1,11 @@
+# Intelligence Studio 2.0 RC9 — Matriz de aceptación
+
+- Windows/Linux: `python check.py`, incluye instalador con manifiesto y exclusión de archivos extra, validación de endpoints, parsers, orquestación, auditoría y regresión del simulador.
+- Chromium web: navegación por secciones y conservación del borrador, evidencia, importación/exportación, persistencia, móvil y funcionamiento offline.
+- Actualización PWA: identidad del worker anterior/pendiente/activo y cabecera de versión de la respuesta, hashes, retirada de caché anterior y recuperación de proyecto offline.
+- Chromium Desktop: parsers reales sin ejecución, gateway y transporte Ollama con fixtures; no hay inferencia ni facturación real.
+- Resultados verificables en Actions; Poppler es opcional, contabilizar omisiones. Los criterios manuales de ACCEPTANCE.md siguen pendientes.
+
 # RC18 — Alcance de aceptación automatizada
 
 - Prueba adversarial de restauración en motor, Studio, demo y proyectos.
