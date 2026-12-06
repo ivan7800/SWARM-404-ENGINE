@@ -108,7 +108,7 @@ with TemporaryDirectory() as tmp:
             page.set_viewport_size({'width':390,'height':844});page.click('#uxSearchOpen');assert page.locator('#uxSearch').is_visible();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth');page.keyboard.press('Escape')
             # Intelligence Studio: a real manual workflow, local snapshots and offline reopen.
             page.goto(base+'council.html');page.wait_for_function("document.getElementById('edition').textContent.includes('WEB')")
-            assert page.locator('#provider option[value="ollama"]').is_disabled()
+            assert page.locator('#provider option[value="ollama"]').is_disabled();assert page.locator('#provider option[value="gateway"]').is_disabled()
             # Public GitHub API fixture: verify repository evidence selection in the actual browser.
             import base64
             code='const x = 1;\nconsole.log(x);\n';sha='a'*40;tree_sha='b'*40;blob_sha='c'*40
