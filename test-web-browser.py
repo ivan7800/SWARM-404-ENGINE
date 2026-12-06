@@ -116,7 +116,7 @@ with TemporaryDirectory() as tmp:
             def github_fixture(route):
                 url=route.request.url;calls.append(url)
                 if url.endswith('/repos/demo/project'):data={'private':False,'default_branch':'main'}
-                elif url.endswith('/commits/main'):data={'sha':sha,'commit':{'tree':{'sha':tree_sha}}}
+                elif url.endswith('/commits/main') or url.endswith('/commits/'+sha):data={'sha':sha,'commit':{'tree':{'sha':tree_sha}}}
                 elif '/git/trees/' in url:data={'truncated':False,'tree':[{'type':'blob','mode':'100644','sha':blob_sha,'size':len(code.encode()),'path':'main.js'},{'type':'blob','mode':'100644','sha':blob_sha,'size':len(code.encode()),'path':'.env'}]}
                 elif '/git/blobs/' in url:data={'sha':blob_sha,'size':len(code.encode()),'encoding':'base64','content':base64.b64encode(code.encode()).decode()}
                 else:raise AssertionError(url)
@@ -173,6 +173,21 @@ with TemporaryDirectory() as tmp:
             assert page.locator('#memProject option').count()==3
             page.click('#memDeleteProject');page.wait_for_function("document.getElementById('memStatus').textContent.includes('eliminado')")
             assert page.locator('#memProject option').count()==2
+            # Import a Game Studio request without automatic network access, then pin its commit.
+            ctx.set_offline(False);page.click('#reset')
+            req={'format':'404-ecosystem-v1','kind':'review-request','source':'GAME-STUDIO-404','repository':'demo/project','commit':sha,'project':'Demo','goal':'Revisar el código del juego'}
+            before_calls=len(calls)
+            page.locator('#bridgeImport').set_input_files({'name':'request.json','mimeType':'application/json','buffer':json.dumps(req).encode()})
+            page.wait_for_function("document.getElementById('bridgeStatus').textContent.includes('Solicitud importada')")
+            assert len(calls)==before_calls;assert page.locator('#repoUrl').is_disabled();assert page.locator('#task').input_value()==req['goal']
+            page.click('#repoInspect');page.wait_for_function("document.getElementById('repoSummary').textContent.includes('commit fijado')")
+            assert calls[-2].endswith('/commits/'+sha)
+            page.click('#auditRun');page.wait_for_function("document.getElementById('auditStatus').textContent.includes('Auditoría terminada')")
+            page.fill('#bridgeNote','Revisar antes de editar')
+            with page.expect_download() as downloaded: page.click('#bridgeExport')
+            handoff=json.loads(downloaded.value.path().read_text(encoding='utf-8'));assert handoff['commit']==sha;assert handoff['repository']=='demo/project';assert handoff['kind']=='audit-handoff';assert handoff['conclusion']=='Revisar antes de editar'
+            assert handoff['candidates'][0]['rule']=='QUAL-001'
+            page.click('#bridgeDetach');assert not page.locator('#repoUrl').is_disabled();assert page.locator('#bridgeExport').is_disabled()
             assert not errors,errors;browser.close()
             print('OK: native browser nested path, PWA offline reload, game navigation, persistent saves, mobile, zero API calls; IndexedDB projects, autosave, clone, recovery, rename, export/import, delete, revision conflict, offline reopen; guided world creation, global search, focus view, help, notices and saved language preferences')
     finally:server.shutdown();server.server_close()
