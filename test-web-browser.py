@@ -188,6 +188,27 @@ with TemporaryDirectory() as tmp:
             handoff=json.loads(downloaded.value.path().read_text(encoding='utf-8'));assert handoff['commit']==sha;assert handoff['repository']=='demo/project';assert handoff['kind']=='audit-handoff';assert handoff['conclusion']=='Revisar antes de editar'
             assert handoff['candidates'][0]['rule']=='QUAL-001'
             page.click('#bridgeDetach');assert not page.locator('#repoUrl').is_disabled();assert page.locator('#bridgeExport').is_disabled()
+            # Real browser parsing, external report import and evidence provenance.
+            page.locator('#verifyFile').set_input_files({'name':'config.json','mimeType':'application/json','buffer':b'{"x":1}'})
+            page.wait_for_function("document.getElementById('verifySource').textContent.includes('config.json')")
+            page.click('#verifyRun');page.wait_for_function("document.getElementById('verifyStatus').textContent.includes('pass')")
+            page.locator('#verifyFile').set_input_files({'name':'invalid.json','mimeType':'application/json','buffer':b'{"x":}'})
+            page.wait_for_function("document.getElementById('verifySource').textContent.includes('invalid.json')")
+            page.click('#verifyRun');page.wait_for_function("document.getElementById('verifyStatus').textContent.includes('fail')")
+            assert page.locator('#verifyKind option[value="python"]').is_disabled()
+            page.select_option('#verifyReportKind','junit')
+            xml=b'<testsuite tests="99"><testcase name="ok"/><testcase name="fail"><failure>secret details</failure></testcase><testcase name="skip"><skipped/></testcase><testcase name="error"><error/></testcase></testsuite>'
+            page.locator('#verifyReportFile').set_input_files({'name':'junit.xml','mimeType':'application/xml','buffer':xml})
+            page.wait_for_function("document.getElementById('verifyResults').textContent.includes('total 4')")
+            page.select_option('#verifyReportKind','sarif')
+            sarif={'version':'2.1.0','runs':[{'tool':{'driver':{'name':'Fixture'}},'results':[{'ruleId':'R1','level':'error','message':{'text':'secret details'}}]}]}
+            page.locator('#verifyReportFile').set_input_files({'name':'analysis.sarif','mimeType':'application/json','buffer':json.dumps(sarif).encode()})
+            page.wait_for_function("document.getElementById('verifyResults').children.length===4")
+            with page.expect_download() as downloaded:page.click('#verifyExport')
+            bundle=json.loads(downloaded.value.path().read_text(encoding='utf-8'));assert len(bundle['records'])==4;assert bundle['records'][2]['result']['counts']=={'passed':1,'failed':1,'errors':1,'skipped':1}
+            assert 'secret details' not in json.dumps(bundle);assert all(len(r['sha256'])==64 for r in bundle['records'])
+            page.click('#verifyAttach');assert 'Verificaciones técnicas' in page.locator('#evidenceList').inner_text()
+            page.click('#verifyClear');assert page.locator('#verifyResults article').count()==0
             assert not errors,errors;browser.close()
             print('OK: native browser nested path, PWA offline reload, game navigation, persistent saves, mobile, zero API calls; IndexedDB projects, autosave, clone, recovery, rename, export/import, delete, revision conflict, offline reopen; guided world creation, global search, focus view, help, notices and saved language preferences')
     finally:server.shutdown();server.server_close()
