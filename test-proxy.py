@@ -56,6 +56,10 @@ class ProxyTest(unittest.TestCase):
         self.assertEqual(self.request('chat',{'model':'fake-test','message':'Hola','context':{},'history':[]})['text'],'Respuesta ficticia')
         self.assertEqual(self.request('embed',{'model':'fake-test','input':['a','b']})['embeddings'],[[1.,0.],[1.,0.]])
         self.assertEqual(self.request('document/extract',{'model':'fake-test','text':'Personaje: Elena'})['proposal']['agents'][0]['name'],'Elena')
+    def test_legacy_cloud_suffix_rejected(self):
+        for path,body in [('chat',{'model':'fixture:cloud','message':'Hola','context':{},'history':[]}),('document/extract',{'model':'fixture-cloud','text':'Texto'}),('embed',{'model':'fixture:cloud','input':['Texto']})]:
+            with self.assertRaises(HTTPError) as e: self.request(path,body)
+            self.assertEqual(e.exception.code,400)
     def test_council(self):
         body={'model':'fake-test','role':'audit','mode':'code','task':'Revisar código','evidence':[{'id':'E1','name':'main.js','text':'const x=1;'}],'previous':[{'role':'research','text':'E1 declara x'}]}
         self.assertEqual(self.request('council',body),{'text':'Respuesta ficticia','truncated':False})
