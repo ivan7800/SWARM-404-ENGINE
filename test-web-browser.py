@@ -135,18 +135,44 @@ with TemporaryDirectory() as tmp:
             with page.expect_download() as downloaded: page.click('#auditMD')
             assert 'Plan de corrección para Codex' in downloaded.value.path().read_text(encoding='utf-8')
             page.click('#auditEvidence');assert '3/12' in page.locator('#evidenceCount').inner_text()
+            page.wait_for_function("!document.getElementById('memCreate').disabled")
+            page.fill('#memName','Proyecto RC5');page.click('#memCreate');page.wait_for_function("document.getElementById('memStatus').textContent.includes('creado')")
+            page.click('#memSaveAudit');page.wait_for_function("document.getElementById('memStatus').textContent.includes('archivado')")
+            # Change the API fixture to another commit and content, then archive the comparable scan.
+            sha='d'*40;code='const x = 1;\n// TODO comprobar conexión\n'
+            page.click('#repoInspect');page.wait_for_function("document.getElementById('repoSummary').textContent.includes('dddddddd')")
+            page.click('#auditRun');page.wait_for_function("document.getElementById('auditStatus').textContent.includes('Auditoría terminada')")
+            page.click('#memSaveAudit');page.wait_for_function("document.getElementById('memBefore').options.length===3")
+            page.click('#memCompare');assert '1 archivos comunes' in page.locator('#memCompareSummary').inner_text();assert 'Más candidatos' in page.locator('#memCompareRows').inner_text()
+            with page.expect_download() as downloaded: page.click('#memCompareExport')
+            comparison=json.loads(downloaded.value.path().read_text(encoding='utf-8'));assert comparison['before']=='a'*40 and comparison['after']=='d'*40;assert comparison['rows'][0]['status']=='more'
+            page.fill('#memTitle','Decisión de conexión');page.fill('#memText','Comprobar el proxy antes de cambiar la configuración.');page.click('#memSaveNote');page.wait_for_function("document.getElementById('memStatus').textContent.includes('archivado')")
+            page.fill('#memQuery','conexion');page.click('#memSearch');page.wait_for_function("document.getElementById('memSearchMode').textContent.includes('léxica')")
+            page.locator('#memResults button').filter(has_text='Decisión de conexión').click();page.click('#memAttach');assert '4/12' in page.locator('#evidenceCount').inner_text()
+
 
             page.select_option('#mode','code');page.click('#example');page.fill('#evidenceName','main.js');page.fill('#evidenceText','const x=1;');page.click('#addEvidence');page.click('#start')
             assert page.locator('#steps .step').count()==6
-            assert 'E1' in page.locator('#prompt').input_value();assert sha in page.locator('#prompt').input_value();assert '2: console.log(x);' in page.locator('#prompt').input_value()
+            assert 'E1' in page.locator('#prompt').input_value();assert 'a'*40 in page.locator('#prompt').input_value();assert '2: console.log(x);' in page.locator('#prompt').input_value()
             for i in range(6):
                 page.fill('#answer',f'Respuesta de prueba {i}');page.click('#accept')
             assert page.locator('#results .result').count()==6;assert not page.locator('#manual').is_visible()
             page.click('#save');assert 'guardada' in page.locator('#status').inner_text()
+            page.click('#memSaveSession');page.wait_for_function("document.getElementById('memStatus').textContent.includes('archivado')")
+            with page.expect_download() as downloaded: page.click('#memExport')
+            memory_backup=downloaded.value.path().read_text(encoding='utf-8');assert len(json.loads(memory_backup)['project']['records'])==4
             page.click('#reset');page.click('#open');assert page.locator('#results .result').count()==6
             page.wait_for_function('navigator.serviceWorker.controller !== null')
             ctx.set_offline(True);page.reload();page.wait_for_function("document.getElementById('edition').textContent.includes('WEB')");page.click('#open')
             assert page.locator('#results .result').count()==6;assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            page.wait_for_function("document.getElementById('memProject').selectedOptions[0].textContent.includes('Proyecto RC5')")
+            assert page.locator('#memResults button').count()==4
+            page.locator('#memResults button').filter(has_text='Decisión de conexión').click();assert 'proxy' in page.locator('#memPreview').inner_text()
+            page.locator('#memImport').set_input_files({'name':'memory.json','mimeType':'application/json','buffer':memory_backup.encode('utf-8')})
+            page.wait_for_function("document.getElementById('memStatus').textContent.includes('independiente')")
+            assert page.locator('#memProject option').count()==3
+            page.click('#memDeleteProject');page.wait_for_function("document.getElementById('memStatus').textContent.includes('eliminado')")
+            assert page.locator('#memProject option').count()==2
             assert not errors,errors;browser.close()
             print('OK: native browser nested path, PWA offline reload, game navigation, persistent saves, mobile, zero API calls; IndexedDB projects, autosave, clone, recovery, rename, export/import, delete, revision conflict, offline reopen; guided world creation, global search, focus view, help, notices and saved language preferences')
     finally:server.shutdown();server.server_close()
