@@ -77,3 +77,27 @@ html[data-surface="terminal"] .web-welcome,html[data-surface="terminal"] #metric
 .timeline-time{color:var(--accent);font:11px/1.6 ui-monospace,monospace;padding-left:7px}
 #timelineDetail{margin:12px 0 0;font-size:13px;color:var(--text);overflow-wrap:anywhere}
 @media(max-width:450px){.live-chart{padding:10px}.timeline-entry{grid-template-columns:1fr;gap:4px}.agent-portrait{width:46px;height:46px;flex-basis:46px}}
+
+/* Project Studio: durable workspace cards with explicit selection and active state. */
+#projects .living-head h2{margin-bottom:5px}
+.project-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end}
+.project-controls label,.project-actions>label{display:flex;flex-direction:column;align-items:stretch;min-width:0;font-size:12px;font-weight:600}
+.project-controls input,.project-controls select,.project-actions select{width:100%;margin:0}
+.project-controls .toolbar{grid-column:1/-1;margin:0}
+.project-file{flex:1;max-width:320px}
+.project-workbar{margin:14px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:calc(var(--radius)*.7);background:var(--raised)}
+.project-workbar>div:first-child{min-width:0;overflow-wrap:anywhere}
+.project-workbar small{display:block;font-size:12px;margin-top:3px}
+.project-workbar .toolbar{margin:0}
+.project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:12px 0}
+.project-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;padding:16px;gap:7px;margin:0;background:linear-gradient(145deg,var(--raised),var(--panel));min-height:145px;overflow-wrap:anywhere;white-space:normal}
+.project-card[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.project-card strong{font-size:17px;font-weight:700;max-width:100%}
+.project-card span:not(.project-tag){font-size:12px;color:var(--muted);max-width:100%}
+.project-tag{font:10px/1.5 ui-monospace,monospace;color:var(--accent);letter-spacing:.08em}
+.project-actions{margin-top:12px}.project-actions .toolbar{margin-bottom:0}
+#projectCreate,#projectSave,#projectOpen{background:var(--primary);color:var(--on-primary);border-color:transparent}
+#projectDelete{border-color:var(--warn);color:var(--warn)}
+#projectStatus{margin:12px 0 6px;font-size:13px;color:var(--accent);overflow-wrap:anywhere}
+#activeProjectLabel{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:450px){.project-controls,.project-workbar,.project-actions{padding:10px}.project-card{min-height:110px}.project-workbar .toolbar{gap:4px}}
