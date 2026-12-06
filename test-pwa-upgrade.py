@@ -45,7 +45,16 @@ with TemporaryDirectory() as tmp:
             cached=page.evaluate("async ([name,path])=>{const c=await caches.open(name);const r=await c.match(path);return r?await r.text():'';}",[new_cache,url+'index.html'])
             assert 'UPDATE-QA</title>' in cached, 'Updated cache did not contain the new document'
             page.on('dialog',lambda d:d.accept())
-            page.goto(url);page.wait_for_function("navigator.serviceWorker.controller?.state==='activated' && document.title.includes('UPDATE-QA') && !document.getElementById('projectCreate').disabled")
+            page.goto(url)
+            page.wait_for_function("navigator.serviceWorker.controller?.state==='activated'")
+            # The first navigation may race controller assignment; explicitly reload
+            # after the new worker controls this document, as an installed user would.
+            page.reload()
+            try:
+                page.wait_for_function("navigator.serviceWorker.controller?.state==='activated' && document.title.includes('UPDATE-QA') && !document.getElementById('projectCreate').disabled")
+            except Exception:
+                print('PWA diagnostics:',page.url,page.title(),page.evaluate("({controller:navigator.serviceWorker.controller?.state,projectCreate:document.getElementById('projectCreate')?.disabled,body:document.body?.innerText.slice(0,200)})"),errors,flush=True)
+                raise
             assert 'unrelated-app-test' in page.evaluate('caches.keys()')
             page.click('#projectOpen');page.wait_for_function("document.getElementById('projectActive').textContent==='Activo: PWA regression' && !document.getElementById('projectSave').disabled")
             assert 'Turno 1' in page.locator('#stats').inner_text()
