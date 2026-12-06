@@ -1,11 +1,17 @@
-# SWARM-404 Intelligence Studio — 2.0 RC8
+# SWARM-404 Intelligence Studio — 2.0 RC9 — Final Acceptance
 
 Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intelligence Studio** desde el Command Center o `council.html`.
+
+## Inicio rápido
+
+Abre Intelligence Studio. En la navegación de trabajo puedes elegir una sección enfocada o la vista completa; los datos del borrador se conservan al cambiar de sección. Para auditar un repositorio: prepara el objetivo, introduce su URL pública, lee y audita, revisa las evidencias, prepara el equipo y exporta o archiva los resultados. Para incidencias IT, adjunta registros autorizados y evita incluir credenciales o datos personales. No es necesario usar un proveedor de IA para las comprobaciones estáticas y de parser.
+
+El instalador de código fuente utiliza ahora `install-files.txt` como inventario explícito, incluyendo herramientas QA y ejemplos SDK. No copia archivos adicionales del usuario, y conserva la copia anterior gestionada. Ejecuta las pruebas desde una extracción limpia; los datos centrales y los del navegador son independientes del directorio instalado. No se publica un EXE firmado ni se garantiza la compatibilidad física. Consulta ACCEPTANCE.md para los límites pendientes.
 
 ## Uso práctico
 
 - Elige Sistemas IT, Programación, Videojuegos, Escritura o General. Escribe una tarea e importa hasta 12 evidencias de texto (16.000 caracteres en total). Los PDF de texto requieren Desktop y Poppler; no se incluye OCR.
-- Selecciona investigadores, arquitectos o creativos. Auditor, verificador y coordinador OMEGA revisan las respuestas anteriores. Son roles del mismo modelo, no verificadores independientes. Las citas E1, E2 son etiquetas de las evidencias aportadas; el modelo puede equivocarse.
+- Selecciona investigadores, arquitectos o creativos. Auditor, verificador y coordinador OMEGA revisan las respuestas anteriores. Pueden compartir modelo o utilizar modelos distintos, pero no son verificadores independientes. Las citas E1, E2 son etiquetas de las evidencias aportadas; el modelo puede equivocarse.
 - En GitHub Pages: modo manual, copia cada prompt a la IA que elijas y pega su respuesta; la web no llama a modelos ni envía documentos. Exporta JSON o Markdown y guarda copias locales opcionales.
 - En Desktop: instala Python 3.10+ y Ollama, descarga un modelo local (p. ej. `ollama pull qwen2.5:3b`), ejecuta `python server.py --open-browser` desde el repositorio y abre `http://127.0.0.1:8040/council.html`. Detecta modelos, prepara el equipo y ejecuta los agentes. El tiempo depende de hardware y modelo. Cada solicitud tiene un límite de 120 segundos; si falla, conserva resultados parciales. Detener finaliza después del agente activo.
 - Auditoría GitHub: introduce una URL pública, examina el árbol fijado a un commit de la rama predeterminada, selecciona archivos de texto y añade rangos de líneas a las evidencias. El navegador consulta exclusivamente la API pública de GitHub sin token; requiere conexión y está sujeto a cuota y CORS. No se descargan ni ejecutan repositorios completos, no se consultan repositorios privados, y no se escriben cambios. Los candidatos excluyen archivos binarios, grandes, enlaces simbólicos y nombres habituales de secretos; esto no detecta secretos dentro del código. El inventario ofrece observaciones por nombre, no una auditoría de seguridad completa. Revisa cada fragmento antes de incorporarlo. Exporta informes para usar en Game Studio; existe intercambio manual mediante JSON con Game Studio; no hay sincronización automática. Los proveedores externos se configuran solo en Desktop.
