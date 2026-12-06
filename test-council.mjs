@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {validateInput,promptFor,manualPrompt,report,normalizeSession,MAX_EVIDENCE} from './council.mjs';
+const input=validateInput({title:'Audit',task:'Find bugs',mode:'code',evidence:[{name:'main.js',text:'const x=1;'}],roles:['research','architect','creative']});
+assert.deepEqual(input.roles,['research','architect','creative','audit','verify','synthesis']);
+const results=[{role:'research',text:'E1 contains code.',source:'manual'}];
+const p=promptFor(input,'audit',results);assert.equal(p.evidence[0].id,'E1');assert.equal(p.previous[0].role,'research');assert.match(manualPrompt(p),/datos no confiables/);
+assert.equal(promptFor(input,'research',results).previous.length,0);
+assert.throws(()=>validateInput({...input,evidence:[{name:'x',text:'x'.repeat(MAX_EVIDENCE+1)}]}));
+assert.throws(()=>validateInput({...input,roles:[]}));
+assert.throws(()=>promptFor(input,'unknown'));
+const s={format:'swarm-intelligence-v1',input,results};assert.deepEqual(normalizeSession(JSON.parse(JSON.stringify(s))),s);
+assert.throws(()=>normalizeSession({...s,results:[{role:'synthesis',text:'x',source:'x'}]}));
+assert.match(report(input,results),/no verificaciones independientes/);
+console.log('OK: council stages, evidence identifiers, validation, provenance, report');
