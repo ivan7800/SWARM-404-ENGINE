@@ -1,3 +1,4 @@
+import {readRequestFile,makeHandoff,MAX_PACKET} from './ecosystem-bridge.mjs';
 import {openMemoryStore,makeRecord,exportMemory,readMemory,lexicalSearch,semanticCandidates,rerank,evidenceFrom,compareAudits} from './intelligence-memory.mjs';
 import {selectBatch,auditBatch,auditMarkdown,auditEvidence} from './code-audit.mjs';
 import {inspectRepo,readBlob,excerpt,inventoryEvidence} from './repo-audit.mjs';
@@ -6,6 +7,7 @@ import {MODES,ROLES,MAX_EVIDENCE,MAX_OUTPUT,validateInput,promptFor,manualPrompt
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 let evidence=[],session=null,busy=false,running=false,stop=false,repoData=null,repoPreview=null;
 let memoryStore=null,memoryProject=null,memoryRows=[],memorySelected=null,memoryComparison=null;
+let bridgeRequest=null;
 let auditResult=null,auditing=false,auditStopped=false;
 let gatewayModels=[],gatewayRemaining=null,gatewayToken='',assignments=new Map();const providerLabels={ollama:'Ollama',openai:'OpenAI',anthropic:'Claude',gemini:'Gemini'};
 const key=localKey('swarm404-intelligence-library-v1');
@@ -33,9 +35,27 @@ function render(){
  for(const r of session.results){const card=el('article',undefined,'result');card.append(el('h3',ROLES.find(x=>x.id===r.role).name),el('small',r.source),el('pre',r.text));if(r.usage)card.append(el('small',usageText(r.usage)));$('results').append(card);}
  if(role&&!automatic){$('manualTitle').textContent=ROLES.find(r=>r.id===role).name;$('prompt').value=manualPrompt(promptFor(session.input,role,session.results));}
  }
- renderEvidence();library();renderRepoControls();renderGateway();renderUsage();renderAuditControls();renderMemoryControls();
+ renderEvidence();library();renderRepoControls();renderGateway();renderUsage();renderAuditControls();renderMemoryControls();renderBridgeControls();
 }
 async function request(path,body,timeout=140000,token=''){if(webEdition)throw Error('Disponible solo en Desktop');const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);try{const r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,cache:'no-store'});const d=await r.json();if(!r.ok){const e=Error(d.error||'Error HTTP '+r.status);e.cloudRemaining=d.cloudRemaining;throw e;}return d;}finally{clearTimeout(timer);}}
+function renderBridgeControls(){
+ $('bridgeImport').disabled=busy||!!session;
+ $('bridgeDetach').disabled=busy||!!session||!bridgeRequest;
+ $('bridgeExport').disabled=busy||!auditResult;
+ $('bridgeNote').disabled=busy;
+ if(bridgeRequest)$('repoUrl').disabled=true;
+ $('bridgeInfo').textContent=bridgeRequest?'Solicitud de '+bridgeRequest.project+' · '+bridgeRequest.repository+' · '+bridgeRequest.commit:'Sin solicitud vinculada.';
+}
+function clearBridge(){bridgeRequest=null;$('bridgeNote').value='';$('bridgeStatus').textContent='';renderBridgeControls();}
+function clearRepository(){repoData=null;clearAudit();clearPreview();$('repoDetails').hidden=true;repoStatus('');}
+$('bridgeImport').onchange=async()=>{const file=$('bridgeImport').files[0];if(!file||busy||session)return;busy=true;render();try{
+ if(file.size>MAX_PACKET)throw Error('Paquete demasiado grande');const q=readRequestFile(await file.text());
+ if((evidence.length||$('task').value.trim()||$('title').value.trim()||repoData)&&!confirm('¿Sustituir el borrador y sus evidencias? Exporta antes lo que quieras conservar.'))return;
+ clearRepository();evidence=[];bridgeRequest=q;$('bridgeNote').value='';$('title').value=('Revisión '+q.project).slice(0,100);$('task').value=q.goal;$('mode').value='games';$('mode').onchange();$('repoUrl').value='https://github.com/'+q.repository;
+ $('bridgeStatus').textContent='Solicitud importada. Pulsa Examinar repositorio para leer el commit solicitado; no se ha consultado GitHub todavía.';
+ }catch(e){$('bridgeStatus').textContent=e.message;}finally{$('bridgeImport').value='';busy=false;render();}};
+$('bridgeDetach').onclick=()=>{if(busy||session||!bridgeRequest)return;if(!confirm('¿Desvincular el commit y limpiar el inventario actual? Se conservan las evidencias históricas ya añadidas.'))return;clearBridge();clearRepository();render();$('bridgeStatus').textContent='Solicitud desvinculada.';};
+$('bridgeExport').onclick=()=>{if(busy||!auditResult)return;try{const packet=makeHandoff(auditResult,{request:bridgeRequest,conclusion:$('bridgeNote').value});if(!confirm('¿Exportar candidatos y nota revisada? No incluye código fuente, pero comprueba que la nota y rutas no contengan información sensible.'))return;download(JSON.stringify(packet,null,2),'application/json','swarm-game-studio-handoff.json');$('bridgeStatus').textContent='Paquete para Game Studio exportado.';}catch(e){$('bridgeStatus').textContent=e.message;}};
 function repoStatus(t){$('repoStatus').textContent=t;}
 function renderRepoControls(){
  const frozen=!!session||busy;
@@ -56,7 +76,7 @@ $('repoFilter').oninput=renderRepoFiles;
 $('repoFile').onchange=clearPreview;
 $('repoInspect').onclick=async()=>{
  if(busy||session)return;busy=true;repoData=null;clearAudit();clearPreview();$('repoDetails').hidden=true;render();repoStatus('Consultando inventario público de GitHub…');
- try{repoData=await inspectRepo($('repoUrl').value);$('repoSummary').textContent=repoData.full+' · '+repoData.branch+' · commit '+repoData.commit+' · '+repoData.total+' blobs visibles · '+repoData.files.length+' archivos candidatos'+(repoData.truncated?' · ÁRBOL PARCIAL':'');$('repoChecks').replaceChildren(...repoData.observations.map(t=>el('li',t)));$('repoFilter').value='';$('repoDetails').hidden=false;renderRepoFiles();repoStatus('Inventario leído. Selecciona archivos; aún no se ha enviado nada a una IA.');}catch(e){repoStatus('No se pudo examinar: '+e.message);}finally{busy=false;render();}
+ try{repoData=await inspectRepo($('repoUrl').value,fetch,bridgeRequest?.commit??null);$('repoSummary').textContent=repoData.full+' · '+repoData.branch+' · commit '+repoData.commit+' · '+repoData.total+' blobs visibles · '+repoData.files.length+' archivos candidatos'+(repoData.truncated?' · ÁRBOL PARCIAL':'');$('repoChecks').replaceChildren(...repoData.observations.map(t=>el('li',t)));$('repoFilter').value='';$('repoDetails').hidden=false;renderRepoFiles();repoStatus('Inventario leído. Selecciona archivos; aún no se ha enviado nada a una IA.');}catch(e){repoStatus('No se pudo examinar: '+e.message);}finally{busy=false;render();}
 };
 $('repoRead').onclick=async()=>{
  if(busy||session||!repoData)return;const entry=repoData.files.find(f=>f.path===$('repoFile').value);if(!entry)return;
@@ -141,7 +161,7 @@ $('run').onclick=async()=>{if(!session||busy||webEdition)return;const gateway=$(
  if(!confirm(cloud.length?'¿Enviar la tarea, evidencias y respuestas previas a '+summary+'? Hasta '+cloud.length+' solicitudes cloud, con posibles cargos.':'¿Enviar la tarea y evidencias a Ollama configurado?'))return;
  busy=true;running=true;stop=false;render();try{for(const m of plan){if(stop)break;const role=m.role;status('Ejecutando '+ROLES.find(r=>r.id===role).name+' · '+providerLabels[m.provider]+'…');const r=await request('/api/council',{model:m.model,...promptFor(session.input,role,session.results),...(gateway?{provider:m.provider,cloudConsent:m.provider!=='ollama'}:{})},140000,gateway?gatewayToken:'');if(typeof r.text!=='string'||!r.text.trim()||r.text.length>MAX_OUTPUT)throw Error('Respuesta inválida');if(Number.isInteger(r.cloudRemaining))gatewayRemaining=r.cloudRemaining;const usage=normalizeUsage(r.usage);session.results.push({role,text:r.text,source:providerLabels[m.provider]+' · '+m.model+(r.truncated?' · respuesta limitada':''),...(usage?{usage}:{})});render();}status(stop?'Detenido. Puedes reanudar o exportar.':'Equipo completado. Revisa las conclusiones.');}catch(e){if(Number.isInteger(e.cloudRemaining))gatewayRemaining=e.cloudRemaining;status('Análisis interrumpido: '+e.message+' · Conservados los resultados anteriores.');}finally{busy=false;running=false;stop=false;render();}};
 $('stop').onclick=()=>{stop=true;status('Se detendrá cuando termine el agente actual.');render();};
-$('reset').onclick=()=>{if(busy)return;if(session&&!confirm('¿Cerrar esta tarea? Guarda o exporta antes si quieres conservarla.'))return;session=null;evidence=[];repoData=null;clearAudit();clearPreview();$('repoDetails').hidden=true;$('repoUrl').value='';repoStatus('');$('title').value='';$('task').value='';$('answer').value='';status('Nueva tarea.');render();};
+$('reset').onclick=()=>{if(busy)return;if(session&&!confirm('¿Cerrar esta tarea? Guarda o exporta antes si quieres conservarla.'))return;session=null;evidence=[];clearBridge();repoData=null;clearAudit();clearPreview();$('repoDetails').hidden=true;$('repoUrl').value='';repoStatus('');$('title').value='';$('task').value='';$('answer').value='';status('Nueva tarea.');render();};
 function memStatus(t){$('memStatus').textContent=t;}
 function renderMemoryControls(){
  const available=!!memoryStore,active=!!memoryProject;
@@ -210,7 +230,7 @@ function download(raw,type,name){const u=URL.createObjectURL(new Blob([raw],{typ
 $('markdown').onclick=()=>{if(session)download(report(session.input,session.results),'text/markdown','swarm-intelligence.md');};
 $('json').onclick=()=>{if(session)download(JSON.stringify(session,null,2),'application/json','swarm-intelligence.json');};
 $('save').onclick=()=>{try{if(!session||busy)return;const list=loadLibrary();if(list.length>=12)throw Error('Biblioteca llena (12 copias). Exporta antes de eliminar.');list.unshift({id:crypto.randomUUID(),name:session.input.title+' · '+new Date().toLocaleString('es-ES'),session:normalizeSession(session)});localStorage.setItem(key,JSON.stringify(list));status('Copia local guardada.');library();}catch(e){status('No se guardó: '+e.message);}};
-function restore(raw){const next=normalizeSession(raw);if(session&&!confirm('¿Sustituir la sesión abierta? Guarda o exporta antes si quieres conservarla.'))return;session=next;setInput(next.input);$('answer').value='';status('Sesión recuperada.');render();}
+function restore(raw){const next=normalizeSession(raw);if(session&&!confirm('¿Sustituir la sesión abierta? Guarda o exporta antes si quieres conservarla.'))return;clearBridge();clearRepository();session=next;setInput(next.input);$('answer').value='';status('Sesión recuperada.');render();}
 $('open').onclick=()=>{try{const x=loadLibrary().find(x=>x.id===$('library').value);if(x)restore(x.session);}catch(e){status(e.message);}};
 $('delete').onclick=()=>{try{if(confirm('¿Eliminar esta copia local?')){localStorage.setItem(key,JSON.stringify(loadLibrary().filter(x=>x.id!==$('library').value)));library();status('Copia eliminada.');}}catch(e){status(e.message);}};
 $('import').onchange=async()=>{const f=$('import').files[0];if(!f||busy)return;busy=true;render();try{if(f.size>300000)throw Error('Sesión demasiado grande');restore(JSON.parse(await f.text()));}catch(e){status(e.message);}finally{$('import').value='';busy=false;render();}};
