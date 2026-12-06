@@ -10,3 +10,5 @@
 #bridgeStatus{color:var(--accent);font-size:13px}#bridgeInfo{overflow-wrap:anywhere}
 
 #verifyStatus{color:var(--accent);font-size:13px}#verifySource,#verifyLockName{overflow-wrap:anywhere}#verifyResults{margin:10px 0}#verifyResults article{overflow-wrap:anywhere}
+
+#wfSteps{display:grid;gap:6px;margin:12px 0}#wfSteps .step{margin:0;padding:8px}#wfStatus{color:var(--accent);font-size:13px}
