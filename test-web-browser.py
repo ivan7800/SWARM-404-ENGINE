@@ -126,6 +126,16 @@ with TemporaryDirectory() as tmp:
             assert page.locator('#repoFile option').count()==1
             page.click('#repoInventory');page.click('#repoRead');page.wait_for_function("document.getElementById('repoPreview').textContent.includes('console.log')")
             page.fill('#repoFirst','2');page.fill('#repoLast','2');page.click('#repoAdd');assert '2/12' in page.locator('#evidenceCount').inner_text();assert len(calls)==4
+            page.click('#auditRun');page.wait_for_function("document.getElementById('auditStatus').textContent.includes('Auditoría terminada')")
+            assert '1 de 1' in page.locator('#auditCoverage').inner_text();assert len(calls)==5
+            assert 'Sin candidatos' in page.locator('#auditFindings').inner_text()
+            with page.expect_download() as downloaded: page.click('#auditJSON')
+            import json
+            audit=json.loads(downloaded.value.path().read_text(encoding='utf-8'));assert audit['commit']==sha;assert len(audit['read'])==1;assert audit['findings']==[]
+            with page.expect_download() as downloaded: page.click('#auditMD')
+            assert 'Plan de corrección para Codex' in downloaded.value.path().read_text(encoding='utf-8')
+            page.click('#auditEvidence');assert '3/12' in page.locator('#evidenceCount').inner_text()
+
             page.select_option('#mode','code');page.click('#example');page.fill('#evidenceName','main.js');page.fill('#evidenceText','const x=1;');page.click('#addEvidence');page.click('#start')
             assert page.locator('#steps .step').count()==6
             assert 'E1' in page.locator('#prompt').input_value();assert sha in page.locator('#prompt').input_value();assert '2: console.log(x);' in page.locator('#prompt').input_value()
