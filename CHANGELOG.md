@@ -1,3 +1,10 @@
+# RC16 — Intelligence Reports
+
+- Diagnóstico de riesgos y recursos, red de confianza recibida, conflictos deduplicados, zonas peligrosas y casos urgentes.
+- Informes comparativos de Research Lab con diferencias emparejadas, desviación estándar y rangos por semilla.
+- Panel responsive, exportación resumida Markdown/JSON, impresión y aviso de instantánea anterior; sin secretos ni recuerdos en los informes.
+- Pruebas matemáticas, privacidad, no mutación y regresión de navegador.
+
 # RC15 — Scenario Engine
 
 - Seis escenarios con reglas deterministas, dos indicadores de recursos, presupuesto e intervenciones propias; Comunidad conserva el motor clásico.
