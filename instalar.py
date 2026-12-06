@@ -13,7 +13,7 @@ def install(dest=DEST,shortcut=True):
     stage=dest.with_name(dest.name+'.staging')
     if stage.exists(): raise ValueError('Existe una instalación temporal; revísala antes de continuar.')
     shutil.copytree(ROOT,stage,ignore=shutil.ignore_patterns('__pycache__','.git','.swarm-install','*.pyc','dist'))
-    (stage/MARKER).write_text('SWARM-404 RC11\n',encoding='utf-8')
+    (stage/MARKER).write_text('SWARM-404 RC18\n',encoding='utf-8')
     previous=dest.with_name(dest.name+'.previous')
     if dest.exists():
         if previous.exists():
