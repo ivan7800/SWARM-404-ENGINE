@@ -11,7 +11,7 @@ self.addEventListener('fetch',event=>{
  const u=new URL(req.url);if(u.origin!==root.origin)return;
  let target=u.href;
  if(req.mode==='navigate'&&u.pathname===root.pathname)target=new URL('index.html',root).href;
- else if(req.mode==='navigate'&&['index.html','game.html'].some(f=>u.pathname===new URL(f,root).pathname)){u.search='';target=u.href;}
+ else if(req.mode==='navigate'&&['index.html','game.html','council.html'].some(f=>u.pathname===new URL(f,root).pathname)){u.search='';target=u.href;}
  if(!urls.has(target))return;
  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(target))||fetch(req)));
 });
