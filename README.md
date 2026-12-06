@@ -1,4 +1,4 @@
-# SWARM-404 Intelligence Studio — 2.0 RC2
+# SWARM-404 Intelligence Studio — 2.0 RC3
 
 Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intelligence Studio** desde el Command Center o `council.html`.
 
@@ -8,8 +8,24 @@ Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intel
 - Selecciona investigadores, arquitectos o creativos. Auditor, verificador y coordinador OMEGA revisan las respuestas anteriores. Son roles del mismo modelo, no verificadores independientes. Las citas E1, E2 son etiquetas de las evidencias aportadas; el modelo puede equivocarse.
 - En GitHub Pages: modo manual, copia cada prompt a la IA que elijas y pega su respuesta; la web no llama a modelos ni envía documentos. Exporta JSON o Markdown y guarda copias locales opcionales.
 - En Desktop: instala Python 3.10+ y Ollama, descarga un modelo local (p. ej. `ollama pull qwen2.5:3b`), ejecuta `python server.py --open-browser` desde el repositorio y abre `http://127.0.0.1:8040/council.html`. Detecta modelos, prepara el equipo y ejecuta los agentes. El tiempo depende de hardware y modelo. Cada solicitud tiene un límite de 120 segundos; si falla, conserva resultados parciales. Detener finaliza después del agente activo.
-- Auditoría GitHub: introduce una URL pública, examina el árbol fijado a un commit de la rama predeterminada, selecciona archivos de texto y añade rangos de líneas a las evidencias. El navegador consulta exclusivamente la API pública de GitHub sin token; requiere conexión y está sujeto a cuota y CORS. No se descargan ni ejecutan repositorios completos, no se consultan repositorios privados, y no se escriben cambios. Los candidatos excluyen archivos binarios, grandes, enlaces simbólicos y nombres habituales de secretos; esto no detecta secretos dentro del código. El inventario ofrece observaciones por nombre, no una auditoría de seguridad completa. Revisa cada fragmento antes de incorporarlo. Exporta informes para usar en Game Studio; no existe aún integración automática con Game Studio ni proveedores externos.
+- Auditoría GitHub: introduce una URL pública, examina el árbol fijado a un commit de la rama predeterminada, selecciona archivos de texto y añade rangos de líneas a las evidencias. El navegador consulta exclusivamente la API pública de GitHub sin token; requiere conexión y está sujeto a cuota y CORS. No se descargan ni ejecutan repositorios completos, no se consultan repositorios privados, y no se escriben cambios. Los candidatos excluyen archivos binarios, grandes, enlaces simbólicos y nombres habituales de secretos; esto no detecta secretos dentro del código. El inventario ofrece observaciones por nombre, no una auditoría de seguridad completa. Revisa cada fragmento antes de incorporarlo. Exporta informes para usar en Game Studio; la integración automática con Game Studio sigue pendiente. Los proveedores externos se configuran solo en Desktop.
 - No subas secretos, credenciales ni datos corporativos no autorizados. Las copias locales incluyen evidencia y resultados; el almacenamiento del navegador no está cifrado por la aplicación. Revisa la configuración de Ollama antes de enviar datos. El servidor escucha solo en 127.0.0.1 y no admite redirecciones ni modelos con sufijos cloud conocidos; la configuración de Ollama sigue siendo responsabilidad del usuario. Los documentos se tratan como datos no confiables, pero eso no garantiza inmunidad a prompt injection.
+
+## Multi-Model Gateway (Desktop)
+
+El modo Multi-Model asigna un modelo diferente a cada especialista (Ollama, OpenAI, Claude o Gemini). Los proveedores cloud están desactivados por defecto. Se habilitan explícitamente en el entorno del servidor local, con una clave de API y una lista de modelos de texto compatibles (nombres exactos de tu cuenta):
+
+| Proveedor | Variable de clave | Variable de modelos permitidos |
+|---|---|---|
+| OpenAI Responses API | OPENAI_API_KEY | SWARM_OPENAI_MODELS |
+| Claude Messages API | ANTHROPIC_API_KEY | SWARM_ANTHROPIC_MODELS |
+| Gemini generateContent | GEMINI_API_KEY | SWARM_GEMINI_MODELS |
+
+Establece SWARM_ENABLE_CLOUD=1 y, opcionalmente, SWARM_CLOUD_CALL_LIMIT (1–100, por defecto 12). Las listas de modelos se separan por comas. Usa variables de entorno de sesión configuradas de forma segura fuera del repositorio. No guardes las claves en archivos del proyecto, en GitHub ni en el navegador. No se requieren claves para Ollama o modo manual.
+
+Inicia el servidor desde ese entorno, abre council.html local, elige Multi-Model y usa el token SDK mostrado en la terminal. Consulta los proveedores habilitados, asigna modelos y prepara el equipo. Antes de ejecutar cualquier modelo remoto, revisa y autoriza el envío de tarea, documentos y respuestas anteriores a los proveedores elegidos. Un proveedor puede recibir resultados de otro. Las API tienen facturación propia, independiente de suscripciones de chat; configura límites de gasto en las cuentas correspondientes. SWARM cuenta intentos cloud por proceso (reiniciar el servidor restablece el contador), solicita hasta 1.400 tokens de salida por agente y no reintenta automáticamente. No garantiza un máximo monetario. El consumo informado se guarda por agente; las categorías de tokens varían y no sustituyen la factura. Las solicitudes fallidas pueden cobrar. No se implementa una prueba A/B con prompts idénticos.
+
+Solo el servidor local realiza llamadas cloud a endpoints HTTPS fijos; requiere autorización y consentimiento por solicitud. Las claves y el token SDK no se exportan ni persisten en la biblioteca. GitHub Pages continúa en modo manual. Las pruebas utilizan respuestas controladas, no cuentas comerciales reales; comprueba compatibilidad de cada modelo y revisa las políticas de tratamiento de datos del proveedor.
 
 ## Simulador de mundos 1.0 (documentación anterior)
 
