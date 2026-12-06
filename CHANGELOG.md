@@ -1,3 +1,10 @@
+# 2.0 RC8 — Workflow Automation
+
+- Cinco plantillas guiadas, objetivo editable y estado derivado de artefactos disponibles.
+- Inventario y auditoría prioritaria de repositorio público con una sola confirmación; conserva el commit fijado y los límites.
+- Exportación del estado JSON, sin ejecución de IA, pruebas o publicación automática.
+- Se incorpora la corrección PWA de RC7 y la comprobación directa de actualización del service worker; aceptación obligatoria antes de fusionar.
+
 # 2.0 RC7 — Real Verification Engine
 
 - Parsers reales JSON, Python, JavaScript y TOML, consistencia npm raíz y comprobación aislada Desktop sin ejecución.
