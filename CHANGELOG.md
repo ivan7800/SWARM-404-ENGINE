@@ -1,3 +1,10 @@
+# 2.0 RC3 — Multi-Model AI Gateway
+
+- Adaptadores opt-in OpenAI Responses, Claude Messages y Gemini generateContent; Ollama conservado.
+- Asignación por especialista, credenciales de entorno, autorización local y consentimiento cloud; destinos fijos, sin reintentos, presupuesto de solicitudes por proceso.
+- Consumo comunicado por proveedor, persistencia/exportación de resultados sin claves. Web manual sin backend.
+- Contratos probados mediante fixtures; inferencia y facturación reales pendientes.
+
 # 2.0 RC2 — GitHub Evidence Audit
 
 - Lectura pública de GitHub fijada a un commit, inventario de archivos y observaciones de estructura.
