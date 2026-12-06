@@ -1,3 +1,9 @@
+# 2.0 RC2 — GitHub Evidence Audit
+
+- Lectura pública de GitHub fijada a un commit, inventario de archivos y observaciones de estructura.
+- Filtro, lectura de blobs de texto y selección de líneas con procedencia; integración explícita con las evidencias.
+- Sin token, acceso privado, ejecución ni escritura. Límites y errores de cuota documentados.
+
 # 2.0 RC1 — Intelligence Studio
 
 - Nuevo espacio práctico de análisis multiagente con cinco modos, especialistas configurables y revisión secuencial.
