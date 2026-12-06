@@ -34,11 +34,16 @@ with TemporaryDirectory() as tmp:
             page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();}")
             page.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r.waiting;}",timeout=30000)
             assert 'UPDATE-QA' not in page.title()
-            page.close()
-            page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
-            page.goto(url)
-            page.wait_for_function("async()=>{const k=await caches.keys();return k.includes("+repr(old.replace(old_hash,new_hash))+")&&!k.includes("+repr(old)+");}",timeout=30000)
-            page.reload();page.wait_for_function("document.title.includes('UPDATE-QA') && !document.getElementById('projectCreate').disabled")
+            # Leave the worker scope before opening the new app. Reopening immediately
+            # can create another old-version client before activation has completed.
+            page.goto(url.rsplit('/SWARM-404-ENGINE/',1)[0]+'/')
+            page.wait_for_function("async scope=>{const r=await navigator.serviceWorker.getRegistration(scope);return r?.active?.state==='activated'&&!r.waiting&&!r.installing;}",arg=url,timeout=30000)
+            new_cache=old.replace(old_hash,new_hash)
+            page.wait_for_function("async names=>{const k=await caches.keys();return k.includes(names[0])&&!k.includes(names[1]);}",arg=[new_cache,old],timeout=30000)
+            cached=page.evaluate("async ([name,path])=>{const c=await caches.open(name);const r=await c.match(path);return r?await r.text():'';}",[new_cache,url+'index.html'])
+            assert 'UPDATE-QA</title>' in cached, 'Updated cache did not contain the new document'
+            page.on('dialog',lambda d:d.accept())
+            page.goto(url);page.wait_for_function("navigator.serviceWorker.controller?.state==='activated' && document.title.includes('UPDATE-QA') && !document.getElementById('projectCreate').disabled")
             assert 'unrelated-app-test' in page.evaluate('caches.keys()')
             page.click('#projectOpen');page.wait_for_function("document.getElementById('projectActive').textContent==='Activo: PWA regression' && !document.getElementById('projectSave').disabled")
             assert 'Turno 1' in page.locator('#stats').inner_text()
