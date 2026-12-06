@@ -1,7 +1,7 @@
 name: Quality
 on:
   push:
-    branches: [main, premium-studio-rc12, living-worlds-rc13, project-studio-rc14, scenario-engine-rc15, intelligence-reports-rc16, user-experience-rc17, final-acceptance-rc18, complete-web-edition, intelligence-studio-v2, repo-audit-rc2, multi-model-rc3, automated-audit-rc4, memory-rc5, ecosystem-rc6, verification-rc7]
+    branches: [main, premium-studio-rc12, living-worlds-rc13, project-studio-rc14, scenario-engine-rc15, intelligence-reports-rc16, user-experience-rc17, final-acceptance-rc18, complete-web-edition, intelligence-studio-v2, repo-audit-rc2, multi-model-rc3, automated-audit-rc4, memory-rc5, ecosystem-rc6, verification-rc7, workflow-rc8]
   pull_request:
   workflow_dispatch:
 permissions:
