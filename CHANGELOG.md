@@ -4,6 +4,7 @@
 - Importación acotada de JUnit XML y SARIF 2.1.0, recuentos y localizaciones declaradas; no se certifica el productor.
 - Huella SHA-256 de texto, procedencia GitHub, exportación JSON y evidencias diferenciadas.
 - Sin instalación de dependencias, pruebas de juegos, CVE ni ejecución automática de analizadores externos.
+- PWA: descarga versionada con SHA-256 por recurso; si hay contenido mezclado o incorrecto, no activa la nueva caché.
 
 # 2.0 RC6 — 404 Ecosystem Integration
 
