@@ -1,3 +1,4 @@
+import {validateScenario} from './scenarios.mjs';
 // Validate untrusted save data before restoration. Legacy optional fields are allowed.
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const num=(x,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isFinite(x)&&x>=min&&x<=max;
@@ -6,8 +7,9 @@ const arr=(x,max)=>Array.isArray(x)&&x.length<=max;
 const check=(v,msg)=>{if(!v)throw Error('Estado inválido: '+msg)};
 export function validateState(d){
  check(obj(d)&&arr(d.agents,1000)&&arr(d.events,1000)&&Number.isSafeInteger(d.tick)&&num(d.tick)&&Number.isInteger(d.seed)&&num(d.seed,0,4294967295),'cabecera');
- check(Object.keys(d).every(k=>['seed','tick','agents','events','threat','market','version','autonomous','world','narrative','documentSources'].includes(k)),'campos del motor');
+ check(Object.keys(d).every(k=>['seed','tick','agents','events','threat','market','version','autonomous','world','narrative','documentSources','scenario'].includes(k)),'campos del motor');
  const walk=(x,depth=0)=>{check(depth<=16,'profundidad');if(x&&typeof x==='object')for(const [k,v] of Object.entries(x)){check(!['__proto__','constructor','prototype'].includes(k),'clave reservada');walk(v,depth+1);}};walk(d);
+ if(d.scenario!==undefined)validateScenario(d.scenario,d.tick);
  const event=e=>obj(e)&&str(e.text)&&num(e.severity,0,1)&&Number.isSafeInteger(e.tick)&&num(e.tick,0,d.tick)&&(e.place==null||str(e.place,100));
  check(d.events.every(event),'eventos');
  if(d.autonomous!==undefined)check(typeof d.autonomous==='boolean','autonomía');
