@@ -1,9 +1,11 @@
+import {openMemoryStore,makeRecord,exportMemory,readMemory,lexicalSearch,semanticCandidates,rerank,evidenceFrom,compareAudits} from './intelligence-memory.mjs';
 import {selectBatch,auditBatch,auditMarkdown,auditEvidence} from './code-audit.mjs';
 import {inspectRepo,readBlob,excerpt,inventoryEvidence} from './repo-audit.mjs';
 import {webEdition,localKey,configureWeb} from './web-runtime.mjs';
 import {MODES,ROLES,MAX_EVIDENCE,MAX_OUTPUT,validateInput,promptFor,manualPrompt,report,normalizeSession,normalizeUsage} from './council.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 let evidence=[],session=null,busy=false,running=false,stop=false,repoData=null,repoPreview=null;
+let memoryStore=null,memoryProject=null,memoryRows=[],memorySelected=null,memoryComparison=null;
 let auditResult=null,auditing=false,auditStopped=false;
 let gatewayModels=[],gatewayRemaining=null,gatewayToken='',assignments=new Map();const providerLabels={ollama:'Ollama',openai:'OpenAI',anthropic:'Claude',gemini:'Gemini'};
 const key=localKey('swarm404-intelligence-library-v1');
@@ -31,7 +33,7 @@ function render(){
  for(const r of session.results){const card=el('article',undefined,'result');card.append(el('h3',ROLES.find(x=>x.id===r.role).name),el('small',r.source),el('pre',r.text));if(r.usage)card.append(el('small',usageText(r.usage)));$('results').append(card);}
  if(role&&!automatic){$('manualTitle').textContent=ROLES.find(r=>r.id===role).name;$('prompt').value=manualPrompt(promptFor(session.input,role,session.results));}
  }
- renderEvidence();library();renderRepoControls();renderGateway();renderUsage();renderAuditControls();
+ renderEvidence();library();renderRepoControls();renderGateway();renderUsage();renderAuditControls();renderMemoryControls();
 }
 async function request(path,body,timeout=140000,token=''){if(webEdition)throw Error('Disponible solo en Desktop');const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);try{const r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,cache:'no-store'});const d=await r.json();if(!r.ok){const e=Error(d.error||'Error HTTP '+r.status);e.cloudRemaining=d.cloudRemaining;throw e;}return d;}finally{clearTimeout(timer);}}
 function repoStatus(t){$('repoStatus').textContent=t;}
@@ -140,6 +142,70 @@ $('run').onclick=async()=>{if(!session||busy||webEdition)return;const gateway=$(
  busy=true;running=true;stop=false;render();try{for(const m of plan){if(stop)break;const role=m.role;status('Ejecutando '+ROLES.find(r=>r.id===role).name+' · '+providerLabels[m.provider]+'…');const r=await request('/api/council',{model:m.model,...promptFor(session.input,role,session.results),...(gateway?{provider:m.provider,cloudConsent:m.provider!=='ollama'}:{})},140000,gateway?gatewayToken:'');if(typeof r.text!=='string'||!r.text.trim()||r.text.length>MAX_OUTPUT)throw Error('Respuesta inválida');if(Number.isInteger(r.cloudRemaining))gatewayRemaining=r.cloudRemaining;const usage=normalizeUsage(r.usage);session.results.push({role,text:r.text,source:providerLabels[m.provider]+' · '+m.model+(r.truncated?' · respuesta limitada':''),...(usage?{usage}:{})});render();}status(stop?'Detenido. Puedes reanudar o exportar.':'Equipo completado. Revisa las conclusiones.');}catch(e){if(Number.isInteger(e.cloudRemaining))gatewayRemaining=e.cloudRemaining;status('Análisis interrumpido: '+e.message+' · Conservados los resultados anteriores.');}finally{busy=false;running=false;stop=false;render();}};
 $('stop').onclick=()=>{stop=true;status('Se detendrá cuando termine el agente actual.');render();};
 $('reset').onclick=()=>{if(busy)return;if(session&&!confirm('¿Cerrar esta tarea? Guarda o exporta antes si quieres conservarla.'))return;session=null;evidence=[];repoData=null;clearAudit();clearPreview();$('repoDetails').hidden=true;$('repoUrl').value='';repoStatus('');$('title').value='';$('task').value='';$('answer').value='';status('Nueva tarea.');render();};
+function memStatus(t){$('memStatus').textContent=t;}
+function renderMemoryControls(){
+ const available=!!memoryStore,active=!!memoryProject;
+ $('memDetails').hidden=!active;$('memSemanticPanel').hidden=webEdition;
+ for(const id of ['memProject','memRefresh','memName','memCreate','memImport'])$(id).disabled=busy||!available;
+ for(const id of ['memExport','memDeleteProject','memKind','memTitle','memText','memSaveNote','memQuery','memSearch','memBefore','memAfter'])$(id).disabled=busy||!active;
+ $('memSaveAudit').disabled=busy||!active||!auditResult;$('memSaveSession').disabled=busy||!active||!session;
+ $('memDetect').disabled=busy||webEdition||!active;$('memModel').disabled=busy||webEdition;
+ $('memSemantic').disabled=busy||webEdition||!active||!$('memModel').value;
+ $('memAttach').disabled=busy||!!session||!memorySelected;
+ $('memRestore').disabled=busy||memorySelected?.record.kind!=='session';
+ $('memDeleteRecord').disabled=busy||!memorySelected;
+ $('memCompare').disabled=busy||!active||!$('memBefore').value||!$('memAfter').value||$('memBefore').value===$('memAfter').value;
+ $('memCompareExport').disabled=busy||!memoryComparison;$('memCompareAttach').disabled=busy||!!session||!memoryComparison;
+ for(const b of $('memResults').querySelectorAll('button'))b.disabled=busy;
+}
+async function memoryAction(fn){if(busy||!memoryStore)return;busy=true;render();try{await fn();}catch(e){memStatus(e.message||String(e));}finally{busy=false;render();}}
+function memClearSelection(){memorySelected=null;$('memPreviewBox').hidden=true;$('memPreview').textContent='';}
+function memClearComparison(){memoryComparison=null;$('memComparison').hidden=true;$('memCompareRows').replaceChildren();}
+function memDrawRows(rows,mode){
+ memoryRows=rows;memClearSelection();$('memSearchMode').textContent=mode+' · '+rows.length+' registros';
+ const root=$('memResults');root.replaceChildren();
+ if(!rows.length)root.append(el('p','Sin coincidencias.','muted'));
+ const kinds={audit:'Auditoría',session:'Sesión',document:'Documento',decision:'Decisión'};
+ for(const row of rows){const b=el('button',undefined,'memory-result');b.type='button';b.dataset.memoryId=row.record.id;b.setAttribute('aria-pressed','false');b.append(el('strong',row.record.title),el('small',kinds[row.record.kind]+' · '+new Date(row.record.created).toLocaleString('es-ES')));b.onclick=()=>{memorySelected=row;for(const button of root.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===b));$('memSource').textContent=memoryProject.name+' · '+row.record.title+' · '+kinds[row.record.kind];$('memPreview').textContent=row.excerpt;$('memPreviewBox').hidden=false;renderMemoryControls();};root.append(b);}
+ renderMemoryControls();
+}
+function memDrawProject(p){
+ memoryProject=p;memClearComparison();memClearSelection();$('memQuery').value='';
+ const audits=p?.records.filter(x=>x.kind==='audit')??[];
+ for(const id of ['memBefore','memAfter'])$(id).replaceChildren(new Option('Selecciona auditoría',''),...audits.map(x=>new Option(x.title+' · '+x.data.commit.slice(0,8),x.id)));
+ if(audits.length>=2){$('memBefore').value=audits[1].id;$('memAfter').value=audits[0].id;}
+ memDrawRows(p?lexicalSearch(p,'',60):[],'Historial local');renderMemoryControls();
+}
+async function memReload(preferred=memoryProject?.id){
+ const rows=await memoryStore.list();const select=$('memProject');select.replaceChildren(new Option('Selecciona proyecto',''),...rows.map(p=>new Option(p.name+' · '+p.count,p.id)));
+ const pid=rows.some(x=>x.id===preferred)?preferred:rows[0]?.id;
+ if(pid)select.value=pid;
+ memDrawProject(pid?await memoryStore.get(pid):null);
+ try{localStorage.setItem(localKey('swarm404-memory-selected'),pid??'');}catch{}
+}
+$('memRefresh').onclick=()=>memoryAction(async()=>{await memReload();memStatus('Biblioteca actualizada.');});
+$('memProject').onchange=()=>{const pid=$('memProject').value;memoryAction(async()=>{memDrawProject(pid?await memoryStore.get(pid):null);try{localStorage.setItem(localKey('swarm404-memory-selected'),pid);}catch{}memStatus('Proyecto seleccionado.');});};
+$('memCreate').onclick=()=>memoryAction(async()=>{const p=await memoryStore.create($('memName').value.trim());$('memName').value='';await memReload(p.id);memStatus('Proyecto de memoria creado.');});
+$('memExport').onclick=()=>memoryAction(async()=>{if(!memoryProject)return;const p=await memoryStore.get(memoryProject.id);download(exportMemory(p),'application/json','swarm-memory-project.json');memStatus('Copia de proyecto preparada.');});
+$('memDeleteProject').onclick=()=>memoryAction(async()=>{if(!memoryProject||!confirm('¿Eliminar este proyecto de memoria y todos sus registros? Exporta antes una copia.'))return;await memoryStore.remove(memoryProject.id);await memReload();memStatus('Proyecto eliminado.');});
+$('memImport').onchange=()=>{const file=$('memImport').files[0];if(!file)return;memoryAction(async()=>{try{if(file.size>10000000)throw Error('Copia demasiado grande');const p=await memoryStore.import(readMemory(await file.text()));await memReload(p.id);memStatus('Copia importada como proyecto independiente.');}finally{$('memImport').value='';}});};
+async function memAppend(kind,title,data){if(!memoryProject)throw Error('Selecciona un proyecto');const p=await memoryStore.append(memoryProject.id,makeRecord(kind,title,data));await memReload(p.id);memStatus('Registro archivado en '+p.name+'.');}
+$('memSaveAudit').onclick=()=>memoryAction(async()=>{if(auditResult)await memAppend('audit',('Auditoría '+auditResult.repository+' · '+auditResult.commit.slice(0,8)).slice(0,180),auditResult);});
+$('memSaveSession').onclick=()=>memoryAction(async()=>{if(session)await memAppend('session',session.input.title,session);});
+$('memSaveNote').onclick=()=>memoryAction(async()=>{await memAppend($('memKind').value,$('memTitle').value,{text:$('memText').value});$('memTitle').value='';$('memText').value='';});
+$('memSearch').onclick=()=>memoryAction(async()=>{const p=await memoryStore.get(memoryProject.id);memoryProject=p;memClearComparison();memDrawRows(lexicalSearch(p,$('memQuery').value,60),'Búsqueda léxica');});
+$('memQuery').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('memSearch').click();}};
+$('memDetect').onclick=()=>memoryAction(async()=>{const r=await request('/api/models',undefined,15000);const names=(r.models??[]).filter(x=>typeof x==='string'&&!/(:cloud|-cloud)$/i.test(x));$('memModel').replaceChildren(...names.map(x=>new Option(x,x)));memStatus(names.length?'Selecciona un modelo de embeddings instalado.':'No se detectaron modelos locales.');});
+$('memSemantic').onclick=()=>memoryAction(async()=>{const query=$('memQuery').value.trim(),model=$('memModel').value;if(!query||!model)throw Error('Indica consulta y modelo de embeddings');if(!confirm('¿Enviar consulta y hasta 20 fragmentos al Ollama configurado? Revisa que el modelo sea local.'))return;const p=await memoryStore.get(memoryProject.id),candidates=semanticCandidates(p,query);memoryProject=p;memClearComparison();if(!candidates.length){memDrawRows([],'Sin registros');return;}const r=await request('/api/embed',{model,input:[query,...candidates.map(x=>(x.record.title+'\n'+x.excerpt).slice(0,2000))]},45000);memDrawRows(rerank(candidates,r.embeddings),'Reordenación semántica local · '+model);memStatus('Embeddings recibidos. La relevancia es aproximada.');});
+$('memAttach').onclick=()=>{if(busy||session||!memorySelected||!memoryProject)return;try{const e=evidenceFrom(memoryProject,memorySelected.record,memorySelected.excerpt);appendEvidence(e.name,e.text);memStatus('Fragmento añadido explícitamente a evidencias.');}catch(e){memStatus(e.message);}};
+$('memRestore').onclick=()=>{if(busy||memorySelected?.record.kind!=='session')return;try{restore(memorySelected.record.data);}catch(e){memStatus(e.message);}};
+$('memDeleteRecord').onclick=()=>memoryAction(async()=>{if(!memorySelected||!confirm('¿Eliminar este registro archivado?'))return;const p=await memoryStore.removeRecord(memoryProject.id,memorySelected.record.id);await memReload(p.id);memStatus('Registro eliminado.');});
+$('memBefore').onchange=$('memAfter').onchange=()=>{memClearComparison();renderMemoryControls();};
+function memComparisonText(r){return ['Comparación histórica · '+r.repository,'Referencia: '+r.before,'Comparación: '+r.after,'Archivos leídos en ambos: '+r.commonPaths.length+'; solo referencia: '+r.onlyBefore.length+'; solo comparación: '+r.onlyAfter.length,r.method,...r.rows.map(x=>x.status+' '+x.id+' '+x.path+' '+x.before+' → '+x.after)].join('\n');}
+$('memCompare').onclick=()=>{if(busy||!memoryProject)return;try{const a=memoryProject.records.find(x=>x.id===$('memBefore').value),b=memoryProject.records.find(x=>x.id===$('memAfter').value);if(!a||!b||a.id===b.id)throw Error('Selecciona dos auditorías');const r=compareAudits(a.data,b.data);memoryComparison=r;$('memComparison').hidden=false;const counts=['fewer','more','same-count','unknown'].map(k=>r.rows.filter(x=>x.status===k).length);$('memCompareSummary').textContent=r.before.slice(0,8)+' → '+r.after.slice(0,8)+' · '+r.commonPaths.length+' archivos comunes · '+counts[0]+' grupos con menos candidatos · '+counts[1]+' con más · '+counts[2]+' igual recuento · '+counts[3]+' no comparables'+(r.sameCommit?' · mismo commit':'');const root=$('memCompareRows');root.replaceChildren(el('p',r.method,'muted'));for(const x of r.rows){const box=el('div',undefined,'audit-finding');box.append(el('strong',x.id+' · '+x.path),el('p',({fewer:'Menos candidatos',more:'Más candidatos','same-count':'Igual recuento',unknown:'No comparable'}[x.status])+' · '+x.before+' → '+x.after),el('small','Líneas antes: '+(x.oldLines.join(', ')||'—')+' · después: '+(x.newLines.join(', ')||'—')));root.append(box);}renderMemoryControls();}catch(e){memClearComparison();memStatus(e.message);renderMemoryControls();}};
+$('memCompareExport').onclick=()=>{if(memoryComparison&&!busy)download(JSON.stringify(memoryComparison,null,2),'application/json','swarm-audit-comparison.json');};
+$('memCompareAttach').onclick=()=>{if(busy||session||!memoryComparison)return;try{const text=memComparisonText(memoryComparison);appendEvidence('Comparación histórica · '+memoryComparison.repository.slice(0,140),text.slice(0,11000)+(text.length>11000?'\n[Resumen limitado]':''));memStatus('Comparación añadida a evidencias.');}catch(e){memStatus(e.message);}};
+async function initMemory(){try{memoryStore=await openMemoryStore(localKey('swarm404-intelligence-memory-v1'));let selected;try{selected=localStorage.getItem(localKey('swarm404-memory-selected'));}catch{}await memReload(selected);memStatus('Memoria local disponible.');}catch(e){memoryStore=null;memStatus('Memoria no disponible: '+e.message);}finally{renderMemoryControls();}}
 function download(raw,type,name){const u=URL.createObjectURL(new Blob([raw],{type})),a=el('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 $('markdown').onclick=()=>{if(session)download(report(session.input,session.results),'text/markdown','swarm-intelligence.md');};
 $('json').onclick=()=>{if(session)download(JSON.stringify(session,null,2),'application/json','swarm-intelligence.json');};
@@ -150,4 +216,4 @@ $('delete').onclick=()=>{try{if(confirm('¿Eliminar esta copia local?')){localSt
 $('import').onchange=async()=>{const f=$('import').files[0];if(!f||busy)return;busy=true;render();try{if(f.size>300000)throw Error('Sesión demasiado grande');restore(JSON.parse(await f.text()));}catch(e){status(e.message);}finally{$('import').value='';busy=false;render();}};
 $('edition').textContent=webEdition?'WEB · MODO MANUAL':'DESKTOP · OLLAMA / MANUAL';if(webEdition)for(const id of ['ollama','gateway'])$('provider').querySelector('[value='+id+']').disabled=true;
 if(!webEdition)$('provider').value='ollama';
-$('mode').onchange();render();configureWeb();
+$('mode').onchange();render();configureWeb();initMemory();
