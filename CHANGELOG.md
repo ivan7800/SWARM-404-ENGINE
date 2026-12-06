@@ -1,3 +1,11 @@
+# RC18 — Final Acceptance
+
+- Validación narrativa y de rasgos, referencias espaciales y conectividad en todos los puntos de restauración.
+- Prevención de sustitución accidental de sesión libre y limpieza de resultados analíticos al cambiar de mundo.
+- Proxy Ollama sin redirecciones y lectura acotada; pruebas adversariales y simulaciones prolongadas de seis escenarios.
+- CI con navegador nativo Desktop, actualizaciones PWA y prueba web antes de desplegar Pages.
+- Documentación de aceptación actualizada; validación física, Ollama real, licencia y localización integral siguen pendientes.
+
 # RC17 — User Experience
 
 - Asistente de creación de mundos en tres pasos, con plantillas y población personalizada; integración transaccional con proyectos.
