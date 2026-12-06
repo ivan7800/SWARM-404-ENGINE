@@ -209,6 +209,18 @@ with TemporaryDirectory() as tmp:
             assert 'secret details' not in json.dumps(bundle);assert all(len(r['sha256'])==64 for r in bundle['records'])
             page.click('#verifyAttach');assert 'Verificaciones técnicas' in page.locator('#evidenceList').inner_text()
             page.click('#verifyClear');assert page.locator('#verifyResults article').count()==0
+            # Guided foreground workflows: no model calls or release actions.
+            page.select_option('#wfKind','systems');page.click('#wfApply')
+            assert page.locator('#mode').input_value()=='systems'
+            assert page.locator('#wfRun').is_disabled()
+            page.select_option('#wfKind','game');page.click('#wfApply')
+            page.fill('#repoUrl','demo/project');before_calls=len(calls)
+            page.click('#wfRun');page.wait_for_function("document.getElementById('wfStatus').textContent.includes('Auditoría disponible')")
+            assert len(calls)==before_calls+4
+            assert 'Auditoría estática' in page.locator('#wfSteps').inner_text()
+            with page.expect_download() as downloaded:page.click('#wfExport')
+            workflow=json.loads(downloaded.value.path().read_text(encoding='utf-8'));assert workflow['workflow']=='game';assert workflow['commit']==sha;assert workflow['completedRoles']==0
+            assert workflow['steps'][-1]['state']=='manual'
             assert not errors,errors;browser.close()
             print('OK: native browser nested path, PWA offline reload, game navigation, persistent saves, mobile, zero API calls; IndexedDB projects, autosave, clone, recovery, rename, export/import, delete, revision conflict, offline reopen; guided world creation, global search, focus view, help, notices and saved language preferences')
     finally:server.shutdown();server.server_close()
