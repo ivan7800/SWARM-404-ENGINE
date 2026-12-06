@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {projectName,projectDescription,readProject,exportProject,checkedState,STATE_LIMIT} from './projects.mjs';
+import {demo} from './engine.mjs';
+const world=demo(),state=JSON.stringify(world.snapshot());
+const record={name:' Mundo ',description:'Notas',state};
+const raw=exportProject(record),decoded=readProject(raw);
+assert.equal(decoded.name,'Mundo');assert.equal(decoded.description,'Notas');assert.equal(decoded.state,state);
+const copy=checkedState(decoded.state);copy.step(false);assert.equal(world.tick,0);assert.equal(copy.tick,1);
+for(const value of ['', ' ', 'a'.repeat(81),null])assert.throws(()=>projectName(value));
+assert.throws(()=>projectDescription('a'.repeat(501)));
+assert.throws(()=>checkedState('x'.repeat(STATE_LIMIT+1)));
+assert.throws(()=>readProject(JSON.stringify({format:'swarm404-project',version:2,state:{}})));
+const bad=JSON.parse(raw);bad.state.agents[0].job='invalid';assert.throws(()=>readProject(JSON.stringify(bad)));
+assert.throws(()=>readProject('{"format":"swarm404-project","version":1,"name":"X","state":{"agents":[]}}'));
+console.log('OK: project envelope, independent restore, invalid metadata and invalid state rejected');
