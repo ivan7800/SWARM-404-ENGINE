@@ -221,6 +221,16 @@ with TemporaryDirectory() as tmp:
             with page.expect_download() as downloaded:page.click('#wfExport')
             workflow=json.loads(downloaded.value.path().read_text(encoding='utf-8'));assert workflow['workflow']=='game';assert workflow['commit']==sha;assert workflow['completedRoles']==0
             assert workflow['steps'][-1]['state']=='manual'
+            # Focused workspace changes visibility, not draft state.
+            title=page.locator('#title').input_value()
+            page.select_option('#workspaceView','task')
+            assert page.locator('#work-task').is_visible();assert not page.locator('#work-repository').is_visible()
+            page.locator('[data-work-link="repository"]').click()
+            assert page.locator('#work-repository').is_visible();assert not page.locator('#work-task').is_visible()
+            page.select_option('#workspaceView','all');assert page.locator('#title').input_value()==title
+            assert page.locator('#work-execution').is_visible();assert page.locator('#work-export').is_visible()
+            page.set_viewport_size({'width':390,'height':844})
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             assert not errors,errors;browser.close()
             print('OK: native browser nested path, PWA offline reload, game navigation, persistent saves, mobile, zero API calls; IndexedDB projects, autosave, clone, recovery, rename, export/import, delete, revision conflict, offline reopen; guided world creation, global search, focus view, help, notices and saved language preferences')
     finally:server.shutdown();server.server_close()
