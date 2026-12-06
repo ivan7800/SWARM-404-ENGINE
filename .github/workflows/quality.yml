@@ -1,7 +1,7 @@
 name: Quality
 on:
   push:
-    branches: [main, premium-studio-rc12, living-worlds-rc13, project-studio-rc14, scenario-engine-rc15, intelligence-reports-rc16, user-experience-rc17]
+    branches: [main, premium-studio-rc12, living-worlds-rc13, project-studio-rc14, scenario-engine-rc15, intelligence-reports-rc16, user-experience-rc17, final-acceptance-rc18]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -31,4 +31,9 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: python test-web-browser.py
+      - run: python test-pwa-upgrade.py
+      - run: python test-browser.py
