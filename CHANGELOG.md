@@ -1,3 +1,10 @@
+# RC14 — Project Studio
+
+- Biblioteca IndexedDB de hasta 30 mundos independientes, con fichas, búsqueda y creación desde sesión o plantilla.
+- Autoguardado cada 3 s, revisión anterior recuperable, control de conflictos entre pestañas, importación/exportación validada, duplicación y eliminación confirmada.
+- Guardado tradicional y sincronización del servidor separados de los proyectos; motor y partidas compatibles.
+- Pruebas de formato y aceptación real de Chromium, incluido acceso sin conexión.
+
 # RC13 — Living Worlds Visual Experience
 
 - Telemetría de miedo, energía y hambre por turno, 120 muestras en memoria por mundo; filtros de series.
