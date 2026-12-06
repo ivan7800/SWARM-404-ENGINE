@@ -1,11 +1,11 @@
-# SWARM-404 ENGINE · v1.0.0-rc.14
+# SWARM-404 ENGINE · v1.0.0-rc.15
 **Autonomous Intelligence & Living Worlds — Universal Web Edition**
 
 Motor independiente de simulación multiagente, con inteligencia heurística y Ollama opcional. Diseñado para explorar mundos ficticios, videojuegos y escenarios experimentales. No predice con garantías mercados ni conductas humanas reales. Sin servicios de pago obligatorios.
 
 ## Web Edition (GitHub Pages)
 
-La aplicación estática funciona en JavaScript puro, sin instalar dependencias en el dispositivo del usuario. La edición Desktop conserva Python, API y Ollama. Las plantillas temáticas reutilizan el mismo modelo económico, social y geográfico (no son motores de géneros independientes).
+La aplicación estática funciona en JavaScript puro, sin instalar dependencias en el dispositivo del usuario. La edición Desktop conserva Python, API y Ollama. Las plantillas temáticas RC15 comparten el motor base y añaden reglas propias, recursos e intervenciones; Comunidad y los mundos anteriores conservan las reglas clásicas.
 
 **Publicación:** sube todos los archivos del proyecto, incluidos `.github/workflows/`, a `main`. En Settings → Pages → Build and deployment → Source, elige **GitHub Actions**. Ejecuta `Publish Web Edition` en Actions si no se ha disparado al subir el código. El workflow Pages construye y comprueba el artefacto estático. El workflow Quality comprueba también la navegación bajo un subdirectorio, la persistencia, la PWA offline y la biblioteca de proyectos en Chromium. La URL prevista es `https://ivan7800.github.io/SWARM-404-ENGINE/`, si se crea ese repositorio. No actives Pages sobre la raíz del código fuente: el build marca explícitamente la edición web.
 
@@ -21,6 +21,10 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist/web
 Abre `http://127.0.0.1:8080/`. No abras `index.html` con doble clic: los módulos necesitan HTTP(S). Primera visita online; tras instalarse el service worker los recursos pueden abrirse offline. Si hay una actualización de caché, cierra las pestañas de SWARM antes de volver a abrir. La disponibilidad offline y el almacenamiento dependen del navegador. La instalación PWA usa el menú del navegador (en iOS, Safari → Compartir → Añadir a pantalla de inicio). El botón de instalación solo aparece cuando el navegador ofrece ese evento.
 
 Los guardados web se separan por ruta del proyecto, dentro del almacenamiento del origen. No se sincronizan entre equipos; exporta JSON con frecuencia y antes de borrar datos del navegador. No guardes información confidencial: el almacenamiento del mismo origen no es una frontera de seguridad entre aplicaciones. Web no envía datos a Ollama ni a API remotas; admite chat heurístico, búsqueda léxica, TXT/MD/JSON etiquetados. Ollama, PDF, embeddings y sincronización central quedan en Desktop. La interfaz continúa en español, con algunos nombres técnicos en inglés; no hay traducción completa ni tutorial interactivo paso a paso.
+
+## Scenario Engine — reglas diferenciadas
+
+Crea un mundo temático nuevo desde Simulación o Proyectos. Terror cósmico añade cordura e influencia del culto; Medieval, tesoro y legitimidad; Ciencia ficción, oxígeno y energía; Ciudad, servicios y empleo efectivo; Supervivencia, reservas y refugios; Creación literaria, tensión y cohesión. Cada turno calcula recursos y efectos sobre el miedo, hambre, energía o remuneración según el escenario. Dos intervenciones por escenario consumen puntos de un presupuesto limitado y se registran en la cronología. Los índices son internos (0–100), no cantidades físicas ni predicciones empíricas. Las profesiones, rutas y sistema narrativo de base siguen siendo comunes. No se simulan reinos independientes, tecnología física ni psicología clínica. Los mundos guardados antes de RC15 siguen con reglas clásicas; no se modifican automáticamente. Exporta una copia antes de probar una plantilla nueva.
 
 ## Project Studio — biblioteca local
 
