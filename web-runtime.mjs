@@ -10,7 +10,7 @@ export function configureWeb(){
  window.addEventListener('appinstalled',()=>{if(install)install.hidden=true;});
  if(!status)return;
  if(!('serviceWorker' in navigator)||!window.isSecureContext){status.textContent='Modo web · instalación offline requiere HTTPS o localhost.';return;}
- navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{status.textContent='Recursos offline preparados. Los datos se guardan en este navegador.';}).catch(()=>{status.textContent='Modo web · caché offline no disponible. Puedes seguir utilizando la aplicación.';});
+ navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{status.textContent='Recursos offline preparados. Los datos se guardan en este navegador.';}).catch(()=>{status.textContent='Modo web · caché offline no disponible. Puedes seguir utilizando la aplicación.';});
 }
 
 /* Presentation preferences: independent of simulation saves and safe with denied storage. */
