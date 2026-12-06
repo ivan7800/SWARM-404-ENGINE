@@ -39,24 +39,48 @@ with TemporaryDirectory() as tmp:
             html.write_text(html.read_text(encoding='utf-8').replace('</title>',' · UPDATE-QA</title>',1),encoding='utf-8')
             new_digest=hashlib.sha256(html.read_bytes()).hexdigest();assert old_digest!=new_digest and old_digest in source
             sw.write_text(source.replace(old_hash,new_hash).replace(old_digest,new_digest),encoding='utf-8')
-            page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();}")
-            page.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r.waiting;}",timeout=30000)
-            assert 'UPDATE-QA' not in page.title()
-            identity="async worker=>await new Promise((resolve,reject)=>{const channel=new MessageChannel();const timer=setTimeout(()=>reject(Error('No build reply')),4000);channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data);};worker.postMessage({type:'swarm-build-info'},[channel.port2]);})"
+            identity="async worker=>await new Promise((resolve,reject)=>{if(!worker){resolve(null);return;}const channel=new MessageChannel();const timer=setTimeout(()=>reject(Error('No build reply')),2000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};worker.postMessage({type:'swarm-build-info'},[channel.port2]);})"
+            # Inspect real worker versions within a single browser operation. Async
+            # wait_for_function predicates can race a registration's state transitions.
+            wait_identity="""async ({scope,slot,build,identity})=>{
+              const identify=identity,deadline=Date.now()+30000;
+              let last=null;
+              while(Date.now()<deadline){
+                const r=await navigator.serviceWorker.getRegistration(scope);
+                const worker=slot==='controller'?navigator.serviceWorker.controller:r?.[slot];
+                if(worker){
+                  try{last=await identify(worker);if(last?.build===build)return last;}catch(e){last=String(e);}
+                }
+                await new Promise(resolve=>setTimeout(resolve,100));
+              }
+              throw Error('Expected '+slot+' '+build+'; observed '+JSON.stringify(last));
+            }"""
+            # Construct the function in Python, not by evaluating arbitrary app data.
+            wait_identity=wait_identity.replace('const identify=identity,','const identify=('+identity+'),')
             assert page.evaluate('async()=>('+identity+')(navigator.serviceWorker.controller)')['build']==old_hash
-            assert page.evaluate('async()=>('+identity+')((await navigator.serviceWorker.getRegistration()).waiting)')['build']==new_hash
-            # Keep an uncontrolled observer and close the original tab entirely.
-            # Navigation in the same tab can retain an old client in Chromium's BFCache.
+            page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();}")
+            page.evaluate(wait_identity,{'scope':url,'slot':'waiting','build':new_hash})
+            assert 'UPDATE-QA' not in page.title()
+            assert page.evaluate('async()=>('+identity+')(navigator.serviceWorker.controller)')['build']==old_hash
+            # Close every controlled page while keeping an out-of-scope observer.
             observer=ctx.new_page();observer.goto(url.rsplit('/SWARM-404-ENGINE/',1)[0]+'/')
             page.close()
-            observer.wait_for_function("async scope=>{const r=await navigator.serviceWorker.getRegistration(scope);return r?.active?.state==='activated'&&!r.waiting&&!r.installing;}",arg=url,timeout=30000)
+            active=observer.evaluate(wait_identity,{'scope':url,'slot':'active','build':new_hash})
+            assert active['build']==new_hash,active
             new_cache=old.replace(old_hash,new_hash)
-            observer.wait_for_function("async names=>{const k=await caches.keys();return k.includes(names[0])&&!k.includes(names[1]);}",arg=[new_cache,old],timeout=30000)
+            assert active['cache']==new_cache
+            observer.evaluate("""async ([newName,oldName])=>{
+                const deadline=Date.now()+30000;
+                while(Date.now()<deadline){
+                  const keys=await caches.keys();
+                  if(keys.includes(newName)&&!keys.includes(oldName))return;
+                  await new Promise(resolve=>setTimeout(resolve,100));
+                }
+                throw Error('Cache retirement incomplete: '+JSON.stringify(await caches.keys()));
+            }""",[new_cache,old])
             cached=observer.evaluate("async ([name,path])=>{const r=await caches.match(path,{cacheName:name});return r?await r.text():'';}",[new_cache,url+'index.html'])
             assert 'UPDATE-QA</title>' in cached, 'Updated cache did not contain the new document'
             page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
-            active=observer.evaluate('async scope=>('+identity+')((await navigator.serviceWorker.getRegistration(scope)).active)',url)
-            assert active['build']==new_hash,active
             response=page.goto(url+'?upgrade='+new_hash)
             print('Navigation response:',response.status,response.headers.get('x-swarm-build'),flush=True)
             assert response.headers.get('x-swarm-build')==new_hash, (response.status,response.headers)
