@@ -1,3 +1,11 @@
+# 2.0 RC9 — Final Acceptance
+
+- Navegación por diez áreas, vista enfocada sin pérdida del borrador y conservación de vista completa.
+- Invalidación de resultados del repositorio al editar su URL; evidencias históricas conservadas.
+- Restricción de sufijos cloud conocidos en endpoints heredados de Ollama (no sustituye la configuración local).
+- Instalador con inventario explícito, límites de rutas y pruebas contra copia de archivos ajenos.
+- Criterios de aceptación actualizados. Candidata final, no GOLD; validación física y servicios reales pendientes.
+
 # 2.0 RC8 — Workflow Automation
 
 - Cinco plantillas guiadas, objetivo editable y estado derivado de artefactos disponibles.
