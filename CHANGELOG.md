@@ -1,3 +1,10 @@
+# RC12 — Aurora Studio
+
+- Seis paletas, tres tratamientos de superficie, preferencias persistentes y movimiento reducido.
+- Navegación con iconos SVG, cabecera renovada, tarjetas de métricas, botones con estados interactivos y demo con identidad compartida.
+- No se cambia el motor, las rutas de publicación ni el esquema de partidas.
+- Prueba nativa ampliada para paletas, estilos y preferencias entre Studio y demo.
+
 # RC11 — Universal Web Edition
 
 - Compilación estática con lista blanca, rutas relativas y workflow Pages con pruebas previas al despliegue.
