@@ -106,6 +106,20 @@ with TemporaryDirectory() as tmp:
             page.click('#uxHelpOpen');assert '2 / 5' in page.locator('#uxGuideProgress').inner_text();page.keyboard.press('Escape')
             page.select_option('#uxLanguage','es');assert page.locator('#step').inner_text()=='Avanzar turno';page.select_option('#uxLayout','all');assert page.locator('#projects').is_visible();assert page.locator('#dashboard').is_visible()
             page.set_viewport_size({'width':390,'height':844});page.click('#uxSearchOpen');assert page.locator('#uxSearch').is_visible();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth');page.keyboard.press('Escape')
+            # Intelligence Studio: a real manual workflow, local snapshots and offline reopen.
+            page.goto(base+'council.html');page.wait_for_function("document.getElementById('edition').textContent.includes('WEB')")
+            assert page.locator('#provider option[value="ollama"]').is_disabled()
+            page.select_option('#mode','code');page.click('#example');page.fill('#evidenceName','main.js');page.fill('#evidenceText','const x=1;');page.click('#addEvidence');page.click('#start')
+            assert page.locator('#steps .step').count()==6
+            assert 'E1' in page.locator('#prompt').input_value()
+            for i in range(6):
+                page.fill('#answer',f'Respuesta de prueba {i}');page.click('#accept')
+            assert page.locator('#results .result').count()==6;assert not page.locator('#manual').is_visible()
+            page.click('#save');assert 'guardada' in page.locator('#status').inner_text()
+            page.click('#reset');page.click('#open');assert page.locator('#results .result').count()==6
+            page.wait_for_function('navigator.serviceWorker.controller !== null')
+            ctx.set_offline(True);page.reload();page.wait_for_function("document.getElementById('edition').textContent.includes('WEB')");page.click('#open')
+            assert page.locator('#results .result').count()==6;assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             assert not errors,errors;browser.close()
             print('OK: native browser nested path, PWA offline reload, game navigation, persistent saves, mobile, zero API calls; IndexedDB projects, autosave, clone, recovery, rename, export/import, delete, revision conflict, offline reopen; guided world creation, global search, focus view, help, notices and saved language preferences')
     finally:server.shutdown();server.server_close()
