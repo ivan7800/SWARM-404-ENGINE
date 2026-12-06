@@ -2,22 +2,37 @@
 import os, sys, shutil, subprocess, platform
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
+VERSION='2.0 RC9 — Final Acceptance'
 WIN=platform.system()=='Windows'
 DEST=(Path(os.environ.get('LOCALAPPDATA',str(Path.home()))) if WIN else Path.home()/'.local'/'share')/'SWARM-404'
 MARKER='.swarm-install'
 def install(dest=DEST,shortcut=True):
     dest=Path(dest).resolve()
-    if dest==ROOT: raise ValueError('Ejecuta el instalador desde el ZIP descomprimido, no desde el destino.')
+    if dest==ROOT or ROOT in dest.parents or dest in ROOT.parents: raise ValueError('El destino debe estar fuera del directorio de origen y no contenerlo.')
     if dest.exists() and not (dest/MARKER).is_file(): raise ValueError('Destino existente no gestionado; no se sobrescribe.')
     dest.parent.mkdir(parents=True,exist_ok=True)
     stage=dest.with_name(dest.name+'.staging')
-    if stage.exists(): raise ValueError('Existe una instalación temporal; revísala antes de continuar.')
-    shutil.copytree(ROOT,stage,ignore=shutil.ignore_patterns('__pycache__','.git','.swarm-install','*.pyc','dist'))
-    (stage/MARKER).write_text('SWARM-404 RC18\n',encoding='utf-8')
+    if stage.exists() or stage.is_symlink(): raise ValueError('Existe una instalación temporal; revísala antes de continuar.')
+    # Only explicitly distributed files, never arbitrary user files or symlinks.
+    entries=(ROOT/'install-files.txt').read_text(encoding='utf-8').splitlines()
+    if not entries or len(entries)!=len(set(entries)): raise ValueError('Inventario inválido')
+    for name in entries:
+        rel=Path(name)
+        if not name or rel.is_absolute() or '..' in rel.parts or '\\' in name or ':' in name: raise ValueError('Ruta de inventario inválida')
+        src=ROOT/rel
+        if not src.is_file() or any((ROOT/Path(*rel.parts[:i])).is_symlink() for i in range(1,len(rel.parts)+1)) or not src.resolve().is_relative_to(ROOT): raise ValueError('Archivo de distribución inválido: '+name)
+    stage.mkdir()
+    try:
+        for name in entries:
+            target=stage/name;target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(ROOT/name,target)
+        (stage/MARKER).write_text('SWARM-404 '+VERSION+'\\n',encoding='utf-8')
+    except Exception:
+        shutil.rmtree(stage);raise
     previous=dest.with_name(dest.name+'.previous')
     if dest.exists():
-        if previous.exists():
-            if not (previous/MARKER).is_file(): raise ValueError('Copia anterior no gestionada.')
+        if previous.exists() or previous.is_symlink():
+            if previous.is_symlink() or not (previous/MARKER).is_file(): raise ValueError('Copia anterior no gestionada.')
             shutil.rmtree(previous)
         dest.rename(previous)
     try: stage.rename(dest)
