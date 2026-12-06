@@ -1,3 +1,11 @@
+# RC17 — User Experience
+
+- Asistente de creación de mundos en tres pasos, con plantillas y población personalizada; integración transaccional con proyectos.
+- Buscador global por áreas, habitantes y fichas de proyectos; Ctrl/Cmd+K; vista completa o de enfoque.
+- Ayuda guiada de cinco pasos, navegación y ventanas UX en español/inglés, avisos de sesión y preferencias locales.
+- Los paneles avanzados mantienen los textos en español; no es una localización integral.
+- Pruebas de límites, búsqueda y recorrido de navegador.
+
 # RC16 — Intelligence Reports
 
 - Diagnóstico de riesgos y recursos, red de confianza recibida, conflictos deduplicados, zonas peligrosas y casos urgentes.
