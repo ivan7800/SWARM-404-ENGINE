@@ -2,7 +2,7 @@
 from pathlib import Path
 import hashlib, json, shutil
 ROOT=Path(__file__).resolve().parent
-FILES=('index.html','game.html','studio.css','game.css','engine.mjs','memory.mjs','intelligence.mjs','world.mjs','narrative.mjs','studio.mjs','professional.mjs','validation.mjs','autonomy.mjs','deep-memory.mjs','documents.mjs','planning.mjs','research.mjs','synchronization.mjs','premium.mjs','game-ui.mjs','game-sdk.mjs','web-runtime.mjs','icon-192.png','icon-512.png','manifest.webmanifest')
+FILES=('index.html','game.html','studio.css','game.css','engine.mjs','memory.mjs','intelligence.mjs','world.mjs','narrative.mjs','studio.mjs','professional.mjs','validation.mjs','autonomy.mjs','deep-memory.mjs','documents.mjs','planning.mjs','research.mjs','synchronization.mjs','premium.mjs','projects.mjs','game-ui.mjs','game-sdk.mjs','web-runtime.mjs','icon-192.png','icon-512.png','manifest.webmanifest')
 def build():
     out=ROOT/'dist'/'web';out.mkdir(parents=True,exist_ok=True)
     for child in out.iterdir():
