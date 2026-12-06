@@ -3,7 +3,7 @@ import {validateState} from './validation.mjs';
 import {strategyAction,executeStrategy} from './planning.mjs';
 import {plan} from './autonomy.mjs';
 import {initNarrative,advanceNarrative,startCase,investigate,resolveCase} from './narrative.mjs';
-import {initWorld,mapNodes,advanceWeather,move,home} from './world.mjs';
+import {initWorld,mapNodes,advanceWeather,move,home,validateMap} from './world.mjs';
 import {initialize,remember,decay,exchange} from './memory.mjs';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const jobs={agricultor:["granja",3],comerciante:["mercado",4],medico:["clinica",5],guardia:["plaza",3],artesano:["taller",4],vecino:["plaza",1]};
@@ -22,6 +22,6 @@ export class Swarm {
  investigate(id,agent){return investigate(this,id,agent);}
  resolveCase(id,decision){return resolveCase(this,id,decision);}
  snapshot(){return JSON.parse(JSON.stringify(this));}
- static restore(data){if(!data||!Array.isArray(data.agents)||!Array.isArray(data.events)||!Number.isInteger(data.seed)||!Number.isInteger(data.tick))throw Error('Estado inválido');validateState(data);const s=Object.assign(new Swarm(),JSON.parse(JSON.stringify(data)));s.version=10;s.agents.forEach(a=>{living(a);initialize(a)});initWorld(s);initNarrative(s);validateState(s);const m=mapNodes(s);for(const a of s.agents)if(!Object.hasOwn(m.nodes,a.position)||!Object.hasOwn(m.nodes,a.destination))throw Error("Posición inválida");return s;}
+ static restore(data){if(!data||!Array.isArray(data.agents)||!Array.isArray(data.events)||!Number.isInteger(data.seed)||!Number.isInteger(data.tick))throw Error('Estado inválido');validateState(data);const s=Object.assign(new Swarm(),JSON.parse(JSON.stringify(data)));s.version=10;s.agents.forEach(a=>{living(a);initialize(a)});initWorld(s);initNarrative(s);validateState(s);validateMap(s);return s;}
 }
 export function demo(){const s=new Swarm();['Elena','Mateo','Inés','Tomás','Clara','Bruno','Rosa','Gabriel','Nuria','Pau','Marta','Jordi'].forEach((n,i)=>s.add(n,{job:Object.keys(jobs)[i%6],family:Math.floor(i/3),faction:i%5===0?'culto':'civil',courage:.2+(i%7)*.1,sociability:.4+(i%5)*.1}));return s;}
