@@ -48,6 +48,16 @@ class ProxyTest(unittest.TestCase):
         self.assertEqual(self.request('chat',{'model':'fake-test','message':'Hola','context':{},'history':[]})['text'],'Respuesta ficticia')
         self.assertEqual(self.request('embed',{'model':'fake-test','input':['a','b']})['embeddings'],[[1.,0.],[1.,0.]])
         self.assertEqual(self.request('document/extract',{'model':'fake-test','text':'Personaje: Elena'})['proposal']['agents'][0]['name'],'Elena')
+    def test_council(self):
+        body={'model':'fake-test','role':'audit','mode':'code','task':'Revisar código','evidence':[{'id':'E1','name':'main.js','text':'const x=1;'}],'previous':[{'role':'research','text':'E1 declara x'}]}
+        self.assertEqual(self.request('council',body),{'text':'Respuesta ficticia','truncated':False})
+        for patch in [{'role':'unknown'},{'previous':[{'role':'synthesis','text':'x'}]},{'evidence':[{'id':'E2','name':'x','text':'x'}]},{'model':'fake:cloud'},{'task':'x'*4001}]:
+            with self.assertRaises(HTTPError) as e: self.request('council',{**body,**patch})
+            self.assertEqual(e.exception.code,400)
+        with self.assertRaises(HTTPError) as e: self.request('council',body,origin='https://example.com')
+        self.assertEqual(e.exception.code,403)
+        with self.assertRaises(HTTPError) as e: self.request('council',{**body,'model':'redirect-test'})
+        self.assertEqual(e.exception.code,503)
     def test_no_redirect(self):
         with self.assertRaises(HTTPError) as e:
             self.request('chat',{'model':'redirect-test','message':'Hola','context':{}})
