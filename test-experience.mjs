@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {sections,searchWorkspace,wizardSpec,appendNotice} from './experience.mjs';
+assert.equal(searchWorkspace('').length,sections.length);
+assert.equal(searchWorkspace('investigacion')[0].id,'research');
+assert.equal(searchWorkspace('risk',{lang:'en'})[0].label,'Reports');
+assert.deepEqual(searchWorkspace('ines',{agents:[{id:2,name:'Inés',job:'medico',faction:'civil'}]}),[{type:'agent',id:2,label:'Inés'}]);
+assert.equal(searchWorkspace('mundo alfa',{projects:[{id:'a',name:'Mundo Alfa',description:'prueba'}]})[0].id,'a');
+assert.equal(searchWorkspace('NPC',{agents:Array.from({length:100},(_,id)=>({id,name:'NPC '+id}))}).length,30);
+assert.deepEqual(wizardSpec({name:' Mundo ',description:' notas ',kind:'custom',count:'35',seed:'42',prefix:' NPC '}),{name:'Mundo',description:'notas',kind:'custom',count:35,seed:42,prefix:'NPC'});
+for(const change of [{name:''},{kind:'bad'},{count:1001},{seed:''},{seed:-1},{prefix:''}])assert.throws(()=>wizardSpec({name:'X',kind:'custom',count:30,seed:42,prefix:'NPC',...change}));
+let notices=[];for(let i=0;i<50;i++)notices=appendNotice(notices,{source:'test',text:String(i)});assert.equal(notices.length,40);assert.strictEqual(appendNotice(notices,{source:'test',text:'49'}),notices);
+console.log('OK: workspace search, wizard bounds, bilingual navigation metadata and bounded notices');
