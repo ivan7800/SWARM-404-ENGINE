@@ -1,3 +1,14 @@
+# RC18 — Alcance de aceptación automatizada
+
+- Prueba adversarial de restauración en motor, Studio, demo y proyectos.
+- Seis escenarios durante 240 turnos, continuidad determinista, informes y exportaciones; pruebas prolongadas con 100, 500 y 1.000 agentes. El benchmark excluye renderizado y LLM.
+- Chromium web nativo: proyectos, búsqueda, mapa, informes, asistente, persistencia y offline. Nueva prueba específica de actualización PWA y conservación de datos y cachés ajenas.
+- Chromium Desktop nativo: integración con API y demo. Ollama proxy con servicio simulado y rechazo de redirección; PDF real cuando Poppler está instalado.
+- Las ejecuciones y mediciones verificables se encuentran en [GitHub Actions](https://github.com/ivan7800/SWARM-404-ENGINE/actions). No se sustituyen por resultados inventados.
+- No se certifican equipos físicos, Ollama real, Three.js real, traducción integral ni seguridad externa. Los resultados históricos siguientes se refieren a sus respectivas versiones.
+
+## Historial RC11
+
 # RC11 — Informe de verificación
 
 - `python check.py`: 19/19 scripts (14 suites JS, 4 scripts Python de instalación/API/recuperación/proxy, 1 compilación web). Se ejecutaron las pruebas de RC10 y nuevas pruebas de seis plantillas, creación determinista de 1.000 agentes e integridad de dependencias del artefacto estático.
