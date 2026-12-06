@@ -1,5 +1,5 @@
 """Native Chromium PWA upgrade, scoped caches and persisted project state."""
-import functools,threading,shutil,re,os
+import functools,threading,shutil,re,os,hashlib
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from tempfile import TemporaryDirectory
@@ -29,8 +29,10 @@ with TemporaryDirectory() as tmp:
             sw=root/'sw.js';source=sw.read_text(encoding='utf-8')
             old_hash=re.search(r"const CACHE=PREFIX\+'([0-9a-f]{16})'",source).group(1)
             new_hash='f'*16 if old_hash!='f'*16 else 'e'*16
-            html=root/'index.html';html.write_text(html.read_text(encoding='utf-8').replace('</title>',' · UPDATE-QA</title>',1),encoding='utf-8')
-            sw.write_text(source.replace(old_hash,new_hash),encoding='utf-8')
+            html=root/'index.html';old_digest=hashlib.sha256(html.read_bytes()).hexdigest()
+            html.write_text(html.read_text(encoding='utf-8').replace('</title>',' · UPDATE-QA</title>',1),encoding='utf-8')
+            new_digest=hashlib.sha256(html.read_bytes()).hexdigest();assert old_digest!=new_digest and old_digest in source
+            sw.write_text(source.replace(old_hash,new_hash).replace(old_digest,new_digest),encoding='utf-8')
             page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();}")
             page.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r.waiting;}",timeout=30000)
             assert 'UPDATE-QA' not in page.title()
