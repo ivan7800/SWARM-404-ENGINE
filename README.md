@@ -1,4 +1,4 @@
-# SWARM-404 ENGINE · v1.0.0-rc.16
+# SWARM-404 ENGINE · v1.0.0-rc.17
 **Autonomous Intelligence & Living Worlds — Universal Web Edition**
 
 Motor independiente de simulación multiagente, con inteligencia heurística y Ollama opcional. Diseñado para explorar mundos ficticios, videojuegos y escenarios experimentales. No predice con garantías mercados ni conductas humanas reales. Sin servicios de pago obligatorios.
@@ -20,7 +20,13 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist/web
 
 Abre `http://127.0.0.1:8080/`. No abras `index.html` con doble clic: los módulos necesitan HTTP(S). Primera visita online; tras instalarse el service worker los recursos pueden abrirse offline. Si hay una actualización de caché, cierra las pestañas de SWARM antes de volver a abrir. La disponibilidad offline y el almacenamiento dependen del navegador. La instalación PWA usa el menú del navegador (en iOS, Safari → Compartir → Añadir a pantalla de inicio). El botón de instalación solo aparece cuando el navegador ofrece ese evento.
 
-Los guardados web se separan por ruta del proyecto, dentro del almacenamiento del origen. No se sincronizan entre equipos; exporta JSON con frecuencia y antes de borrar datos del navegador. No guardes información confidencial: el almacenamiento del mismo origen no es una frontera de seguridad entre aplicaciones. Web no envía datos a Ollama ni a API remotas; admite chat heurístico, búsqueda léxica, TXT/MD/JSON etiquetados. Ollama, PDF, embeddings y sincronización central quedan en Desktop. La interfaz continúa en español, con algunos nombres técnicos en inglés; no hay traducción completa ni tutorial interactivo paso a paso.
+Los guardados web se separan por ruta del proyecto, dentro del almacenamiento del origen. No se sincronizan entre equipos; exporta JSON con frecuencia y antes de borrar datos del navegador. No guardes información confidencial: el almacenamiento del mismo origen no es una frontera de seguridad entre aplicaciones. Web no envía datos a Ollama ni a API remotas; admite chat heurístico, búsqueda léxica, TXT/MD/JSON etiquetados. Ollama, PDF, embeddings y sincronización central quedan en Desktop. La navegación, el asistente de mundos y la ayuda permiten español/inglés. Los paneles y mensajes avanzados siguen en español; no es una traducción integral.
+
+## User Experience — primeros pasos
+
+Pulsa Nuevo mundo y sigue tres pasos: nombre, plantilla (o población personalizada con semilla y prefijo), revisión y creación. Se usa la biblioteca IndexedDB y se guarda primero el proyecto activo; si vas a sustituir una sesión libre, exporta una copia. Ctrl+K o Cmd+K busca áreas, habitantes y proyectos por nombre o palabras clave. Seleccionar un proyecto en la búsqueda no lo abre automáticamente. La vista Enfoque presenta una sola sección; Completa conserva todas las áreas. Ayuda contiene un recorrido de cinco pasos con enlaces a las herramientas y recuerda tu posición. Avisos reúne hasta 40 mensajes de la sesión, sin persistirlos. Los ajustes de navegación, vista y ayuda se conservan localmente.
+
+English traduce la navegación y las nuevas ventanas de búsqueda, creación y ayuda; los controles avanzados y mensajes del motor permanecen en español. La traducción completa, el lector de pantalla en dispositivos físicos y la aceptación manual quedan pendientes.
 
 ## Intelligence Reports — análisis de simulaciones
 
