@@ -9,9 +9,12 @@ class FakeOllama(BaseHTTPRequestHandler):
     def reply(self,data):
         raw=json.dumps(data).encode();self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
     def do_GET(self):
-        assert self.path=='/api/tags';self.reply({'models':[{'name':'fake-test'}]})
+        if self.path=='/api/tags': self.reply({'models':[{'name':'fake-test'},{'name':'redirect-test'}]})
+        else: self.reply({'message':{'content':'REDIRECT_FOLLOWED'}})
     def do_POST(self):
         d=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if d['model']=='redirect-test':
+            self.send_response(303);self.send_header('Location','/forbidden-redirect');self.end_headers();return
         assert d['model']=='fake-test'
         if self.path=='/api/embed': self.reply({'embeddings':[[1.0,0.0] for _ in d['input']]})
         elif self.path=='/api/chat': self.reply({'message':{'content':json.dumps({'agents':[{'name':'Elena','job':'vecino','source':1}],'places':[],'organizations':[],'events':[],'relations':[]}) if d.get('format')=='json' else 'Respuesta ficticia'}})
@@ -41,10 +44,14 @@ class ProxyTest(unittest.TestCase):
         req=Request('http://127.0.0.1:8040/api/'+path,data=data,headers={'Content-Type':content_type,'Origin':origin})
         with urlopen(req,timeout=10) as r: return json.load(r)
     def test_chat_embedding_extraction(self):
-        self.assertEqual(self.request('models')['models'],['fake-test'])
+        self.assertEqual(self.request('models')['models'],['fake-test','redirect-test'])
         self.assertEqual(self.request('chat',{'model':'fake-test','message':'Hola','context':{},'history':[]})['text'],'Respuesta ficticia')
         self.assertEqual(self.request('embed',{'model':'fake-test','input':['a','b']})['embeddings'],[[1.,0.],[1.,0.]])
         self.assertEqual(self.request('document/extract',{'model':'fake-test','text':'Personaje: Elena'})['proposal']['agents'][0]['name'],'Elena')
+    def test_no_redirect(self):
+        with self.assertRaises(HTTPError) as e:
+            self.request('chat',{'model':'redirect-test','message':'Hola','context':{}})
+        self.assertEqual(e.exception.code,503)
     def test_rejection(self):
         for path,body,origin,status in [('embed',{'model':'not-installed','input':['a']},'http://127.0.0.1:8040',400),('chat',{'model':'fake-test'},'http://127.0.0.1:8040',400),('embed',{'model':'fake-test','input':['a']},'https://example.com',403)]:
             with self.assertRaises(HTTPError) as e: self.request(path,body,origin=origin)
