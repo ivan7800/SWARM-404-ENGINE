@@ -139,3 +139,28 @@ html[data-surface="terminal"] .web-welcome,html[data-surface="terminal"] #metric
  body.printing-report .report-block{break-inside:avoid}
  body.printing-report .report-table-scroll{overflow:visible}
 }
+
+/* User Experience — optional focus layout and native accessible dialogs. */
+html[data-ux-layout="focus"] main>section:not(.ux-current){display:none}
+.ux-dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 24px 80px #0006;width:min(620px,calc(100% - 24px));max-width:100%;max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(16px,4vw,25px)}
+.ux-dialog[open]{animation:aurora-entry .18s ease-out}
+.ux-dialog::backdrop{background:#050a14b8;backdrop-filter:blur(4px)}
+.ux-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.ux-dialog-head h2{margin:0;font-size:23px}
+.ux-dialog-head button{font-size:23px;line-height:1;min-width:42px}
+.ux-dialog label{display:grid;gap:4px;min-width:0;margin-bottom:12px;font-size:13px;font-weight:600}
+.ux-dialog input:not([type=checkbox]),.ux-dialog select,.ux-dialog textarea{width:100%;margin:0}
+.ux-dialog textarea{min-height:75px}
+.ux-dialog [hidden]{display:none!important}
+.ux-results{display:grid;gap:6px;max-height:50vh;overflow:auto;margin:12px 0}
+.ux-result{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;margin:0;white-space:normal;overflow-wrap:anywhere}
+.ux-result strong{min-width:0}
+.ux-result small{flex:none}
+.ux-notice{border-left:3px solid var(--accent);border-radius:8px;padding:10px;background:var(--raised);overflow-wrap:anywhere}
+.ux-notice p{margin:4px 0 0}
+#uxWizardOpen,#uxNext{background:var(--primary);color:var(--on-primary);border-color:transparent}
+#uxNoticeCount{font-size:11px;color:var(--accent);font-variant-numeric:tabular-nums}
+#uxWizardStatus{color:var(--warn);font-size:13px;overflow-wrap:anywhere}
+#uxPreview{overflow-wrap:anywhere;margin-bottom:12px}
+@media(max-width:450px){.ux-dialog{padding:14px}.ux-dialog-head h2{font-size:20px}.ux-result{align-items:flex-start;flex-direction:column;gap:4px}}
+@media print{body.printing-report main>#reports{display:block!important}.ux-dialog{display:none!important}}
