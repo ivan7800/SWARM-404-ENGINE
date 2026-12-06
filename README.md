@@ -1,3 +1,18 @@
+# SWARM-404 Intelligence Studio — 2.0 RC1
+
+Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intelligence Studio** desde el Command Center o `council.html`.
+
+## Uso práctico
+
+- Elige Sistemas IT, Programación, Videojuegos, Escritura o General. Escribe una tarea e importa hasta 12 evidencias de texto (16.000 caracteres en total). Los PDF de texto requieren Desktop y Poppler; no se incluye OCR.
+- Selecciona investigadores, arquitectos o creativos. Auditor, verificador y coordinador OMEGA revisan las respuestas anteriores. Son roles del mismo modelo, no verificadores independientes. Las citas E1, E2 son etiquetas de las evidencias aportadas; el modelo puede equivocarse.
+- En GitHub Pages: modo manual, copia cada prompt a la IA que elijas y pega su respuesta; la web no llama a modelos ni envía documentos. Exporta JSON o Markdown y guarda copias locales opcionales.
+- En Desktop: instala Python 3.10+ y Ollama, descarga un modelo local (p. ej. `ollama pull qwen2.5:3b`), ejecuta `python server.py --open-browser` desde el repositorio y abre `http://127.0.0.1:8040/council.html`. Detecta modelos, prepara el equipo y ejecuta los agentes. El tiempo depende de hardware y modelo. Cada solicitud tiene un límite de 120 segundos; si falla, conserva resultados parciales. Detener finaliza después del agente activo.
+- No se ejecutan comandos ni se modifican repositorios. Para revisar GitHub, aporta archivos o fragmentos del repositorio local; la URL sola no permite consultar su contenido. Exporta informes para usar en Game Studio o en otras aplicaciones. No existe aún integración automática con GitHub, Game Studio ni proveedores externos.
+- No subas secretos, credenciales ni datos corporativos no autorizados. Las copias locales incluyen evidencia y resultados; el almacenamiento del navegador no está cifrado por la aplicación. Revisa la configuración de Ollama antes de enviar datos. El servidor escucha solo en 127.0.0.1 y no admite redirecciones ni modelos con sufijos cloud conocidos; la configuración de Ollama sigue siendo responsabilidad del usuario. Los documentos se tratan como datos no confiables, pero eso no garantiza inmunidad a prompt injection.
+
+## Simulador de mundos 1.0 (documentación anterior)
+
 # SWARM-404 ENGINE · v1.0.0 Complete Web Edition
 **Autonomous Intelligence & Living Worlds — Universal Web Edition**
 
