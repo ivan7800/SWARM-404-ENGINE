@@ -1,7 +1,8 @@
+import {inspectRepo,readBlob,excerpt,inventoryEvidence} from './repo-audit.mjs';
 import {webEdition,localKey,configureWeb} from './web-runtime.mjs';
 import {MODES,ROLES,MAX_EVIDENCE,MAX_OUTPUT,validateInput,promptFor,manualPrompt,report,normalizeSession} from './council.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
-let evidence=[],session=null,busy=false,running=false,stop=false;
+let evidence=[],session=null,busy=false,running=false,stop=false,repoData=null,repoPreview=null;
 const key=localKey('swarm404-intelligence-library-v1');
 const status=t=>$('status').textContent=t;
 const examples={systems:['Incidencia Outlook','Diagnostica la lentitud al abrir archivos PST en Outlook New. Analiza las evidencias, propone comprobaciones no destructivas y alternativas permitidas por política.'],code:['Revisión de código','Audita el código adjunto: errores reproducibles, seguridad, arquitectura, pruebas y prioridades. No afirmes ejecutar pruebas.'],games:['Auditoría de videojuego','Evalúa el diseño y los fragmentos de código adjuntos: jugabilidad, estabilidad, rendimiento, accesibilidad y criterios para publicar.'],writing:['Revisión narrativa','Analiza los fragmentos de manuscrito adjuntos: continuidad, motivación, ritmo, atmósfera y cambios concretos.'],general:['Decisión técnica','Compara las opciones descritas y propone un plan con riesgos, costes, evidencia pendiente y criterios de decisión.']};
@@ -27,9 +28,41 @@ function render(){
  for(const r of session.results){const card=el('article',undefined,'result');card.append(el('h3',ROLES.find(x=>x.id===r.role).name),el('small',r.source),el('pre',r.text));$('results').append(card);}
  if(role&&!ollama){$('manualTitle').textContent=ROLES.find(r=>r.id===role).name;$('prompt').value=manualPrompt(promptFor(session.input,role,session.results));}
  }
- renderEvidence();library();
+ renderEvidence();library();renderRepoControls();
 }
 async function request(path,body,timeout=140000){if(webEdition)throw Error('Disponible solo en Desktop');const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);try{const r=await fetch(path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Error HTTP '+r.status);return d;}finally{clearTimeout(timer);}}
+function repoStatus(t){$('repoStatus').textContent=t;}
+function renderRepoControls(){
+ const frozen=!!session||busy;
+ for(const id of ['repoUrl','repoInspect','repoFilter','repoFile','repoFirst','repoLast'])$(id).disabled=frozen;
+ $('repoInventory').disabled=frozen||!repoData;
+ $('repoRead').disabled=frozen||!repoData||!$('repoFile').value;
+ $('repoAdd').disabled=frozen||!repoPreview||repoPreview.entry.path!==$('repoFile').value;
+}
+function clearPreview(){repoPreview=null;$('repoPreviewBox').hidden=true;$('repoPreview').textContent='';renderRepoControls();}
+function renderRepoFiles(){
+ const q=$('repoFilter').value.toLowerCase(),matched=repoData?.files.filter(f=>f.path.toLowerCase().includes(q))??[],select=$('repoFile'),previous=select.value;
+ select.replaceChildren(...matched.slice(0,200).map(f=>new Option(f.path+' · '+f.size+' B',f.path)));
+ if(matched.slice(0,200).some(f=>f.path===previous))select.value=previous;
+ $('repoFileCount').textContent=matched.length+' coincidencias · hasta 200 visibles; utiliza el filtro.';
+ if(repoPreview&&repoPreview.entry.path!==select.value)clearPreview();renderRepoControls();
+}
+$('repoFilter').oninput=renderRepoFiles;
+$('repoFile').onchange=clearPreview;
+$('repoInspect').onclick=async()=>{
+ if(busy||session)return;busy=true;repoData=null;clearPreview();$('repoDetails').hidden=true;render();repoStatus('Consultando inventario público de GitHub…');
+ try{repoData=await inspectRepo($('repoUrl').value);$('repoSummary').textContent=repoData.full+' · '+repoData.branch+' · commit '+repoData.commit+' · '+repoData.total+' blobs visibles · '+repoData.files.length+' archivos candidatos'+(repoData.truncated?' · ÁRBOL PARCIAL':'');$('repoChecks').replaceChildren(...repoData.observations.map(t=>el('li',t)));$('repoFilter').value='';$('repoDetails').hidden=false;renderRepoFiles();repoStatus('Inventario leído. Selecciona archivos; aún no se ha enviado nada a una IA.');}catch(e){repoStatus('No se pudo examinar: '+e.message);}finally{busy=false;render();}
+};
+$('repoRead').onclick=async()=>{
+ if(busy||session||!repoData)return;const entry=repoData.files.find(f=>f.path===$('repoFile').value);if(!entry)return;
+ busy=true;clearPreview();render();repoStatus('Leyendo blob fijado al commit…');
+ try{const text=await readBlob(repoData,entry);const lines=text.split(/\r?\n/);repoPreview={entry,text};$('repoSource').textContent=entry.path+' · '+lines.length+' líneas · '+repoData.commit;$('repoFirst').max=lines.length;$('repoLast').max=lines.length;$('repoFirst').value=1;$('repoLast').value=Math.min(80,lines.length);$('repoPreviewBox').hidden=false;drawExcerpt();repoStatus('Archivo leído. Revisa el rango antes de añadirlo.');}catch(e){repoStatus('No se pudo leer: '+e.message);}finally{busy=false;render();}
+};
+function selectedExcerpt(){if(!repoData||!repoPreview)throw Error('Lee primero un archivo.');return excerpt(repoData,repoPreview.entry,repoPreview.text,Number($('repoFirst').value),Number($('repoLast').value));}
+function drawExcerpt(){try{$('repoPreview').textContent=selectedExcerpt().text;}catch(e){$('repoPreview').textContent=e.message;}}
+$('repoFirst').oninput=$('repoLast').oninput=drawExcerpt;
+$('repoInventory').onclick=()=>{try{if(session||busy||!repoData)return;const e=inventoryEvidence(repoData);appendEvidence(e.name,e.text);repoStatus('Inventario añadido.');}catch(e){repoStatus(e.message);}};
+$('repoAdd').onclick=()=>{try{if(session||busy)return;const e=selectedExcerpt();appendEvidence(e.name,e.text);repoStatus('Fragmento añadido con ruta, commit y líneas.');}catch(e){repoStatus(e.message);}};
 $('mode').onchange=()=>{$('modeDesc').textContent=MODES[$('mode').value];};
 $('example').onclick=()=>{const [title,task]=examples[$('mode').value];$('title').value=title;$('task').value=task;};
 $('addEvidence').onclick=()=>{try{appendEvidence($('evidenceName').value.trim(),$('evidenceText').value);$('evidenceName').value='';$('evidenceText').value='';status('Evidencia añadida.');}catch(e){status(e.message);}};
