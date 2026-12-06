@@ -17,6 +17,7 @@ def build():
         else:shutil.copyfile(src,dst)
     digest=hashlib.sha256(b''.join((out/n).read_bytes() for n in FILES)+(ROOT/'sw-template.js').read_bytes()).hexdigest()[:16]
     template=(ROOT/'sw-template.js').read_text(encoding='utf-8')
-    (out/'sw.js').write_text(template.replace('__BUILD_HASH__',digest).replace('__FILES__',json.dumps(FILES)),encoding='utf-8')
+    hashes={n:hashlib.sha256((out/n).read_bytes()).hexdigest() for n in FILES}
+    (out/'sw.js').write_text(template.replace('__BUILD_HASH__',digest).replace('__FILES__',json.dumps(FILES)).replace('__ASSET_HASHES__',json.dumps(hashes)),encoding='utf-8')
     (out/'.nojekyll').touch();return out
 if __name__=='__main__':print(build())
