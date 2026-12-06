@@ -36,6 +36,16 @@ with TemporaryDirectory() as tmp:
             page.locator('[data-series="fear"]').uncheck();assert page.locator('#liveChart [data-metric="fear"]').count()==0;page.locator('[data-series="fear"]').check()
             page.click('#save');page.reload();page.click('#load');assert 'Turno 1' in page.locator('#stats').inner_text()
             page.select_option('#template','scifi');page.click('#applyTemplate');assert '24' in page.locator('#stats').inner_text();assert page.locator('#scenarioTitle').inner_text()=='Colonia espacial';assert page.locator('#scenarioResources .scenario-resource').count()==2;page.locator('[data-scenario-action="recarga"]').click();assert '85 / 100' in page.locator('#scenarioBudget').inner_text();assert 'Recargar oxígeno' in page.locator('#scenarioStatus').inner_text();page.click('#run');assert page.locator('#chartCount').inner_text()=='21 muestras';page.click('#researchRun');assert page.locator('#researchSummary > div').count()==5
+            page.click('#reportWorld');assert 'Informe de inteligencia' in page.locator('#reportContent').inner_text();assert page.locator('#reportContent .risk-alto,#reportContent .risk-medio,#reportContent .risk-bajo').count()==6
+            with page.expect_download() as downloaded: page.click('#reportJSON')
+            import json
+            report=json.loads(downloaded.value.path().read_text(encoding='utf-8'));assert report['format']=='swarm404-intelligence-report';assert report['tick']==20;assert 'agents' not in report
+            page.click('#reportComparison');assert 'Informe comparativo' in page.locator('#reportContent').inner_text();assert page.locator('#reportContent .report-value').count()==5
+            with page.expect_download() as downloaded: page.click('#reportMarkdown')
+            assert 'Informe comparativo' in downloaded.value.path().read_text(encoding='utf-8')
+            page.evaluate("window.print=()=>{window.printReportOnly=document.body.classList.contains('printing-report')}")
+            page.click('#reportPrint');assert page.evaluate('window.printReportOnly');assert not page.evaluate("document.body.classList.contains('printing-report')")
+
             page.evaluate('scrollTo(0,0)');page.screenshot(path=os.environ.get('SWARM_WEB_SCREENSHOT','/tmp/swarm-web.png'));page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             ctx.set_offline(True);page.reload();page.wait_for_function("document.getElementById('stats').textContent.includes('Turno 0')");page.click('#load');assert 'Turno 1' in page.locator('#stats').inner_text();page.locator('a[href="./game.html"]').first.click();page.wait_for_selector('.person');assert page.locator('#palette').input_value()=='ocean';assert page.locator('#model').is_disabled();page.click('#wait');page.click('#save');page.reload();page.click('#load');assert page.locator('#stats .stat').first.locator('strong').inner_text()=='1';page.locator('a[href="./index.html"]').click();page.wait_for_selector('#agents .agent');assert not errors,errors;assert not api,api;ctx.close()
             # Separate native context for real IndexedDB, no legacy storage fixtures.
