@@ -335,7 +335,7 @@ function uxTranslate(){
 $('uxLanguage').onchange=()=>{uxLang=$('uxLanguage').value==='en'?'en':'es';uxPersist();uxTranslate();};
 $('uxLayout').onchange=()=>{uxLayout=$('uxLayout').value==='focus'?'focus':'all';uxPersist();uxApplyLayout();};
 $('uxSearchOpen').onclick=()=>uxOpen('uxSearch');$('uxHelpOpen').onclick=()=>{uxGuideRender();uxOpen('uxHelp');};$('uxNoticeOpen').onclick=()=>uxOpen('uxNotices');
-window.addEventListener('hashchange',uxApplyLayout);
+window.addEventListener('hashchange',()=>{uxApplyLayout();if(uxLayout==='focus')document.querySelector('main > section.ux-current')?.scrollIntoView({block:'start'});});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();uxOpen('uxSearch');}});
 uxTranslate();uxApplyLayout();
 configureWeb();render();
