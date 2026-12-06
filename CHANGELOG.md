@@ -1,3 +1,9 @@
+# 2.0 RC6 — 404 Ecosystem Integration
+
+- Importación de solicitudes de Game Studio con commit fijado, borrador explícito y exportación de candidatos/nota en formato v1.
+- Contrato compartido y recepción en Game Studio como tarea QA pendiente; no aprobación, ejecución, publicación ni sincronización automática.
+- Conservación de funciones anteriores y pruebas de procedencia.
+
 # 2.0 RC5 — Persistent Intelligence Memory
 
 - Biblioteca IndexedDB de proyectos, auditorías, sesiones, documentos y decisiones; copias portables y límites explícitos.
