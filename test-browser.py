@@ -25,5 +25,30 @@ with tempfile.TemporaryDirectory() as d:
    page.click('#example');page.click('#detect');page.wait_for_function("document.getElementById('model').value==='fixture-model'")
    page.click('#start');page.click('#run');page.wait_for_function("document.getElementById('status').textContent.includes('Equipo completado')")
    assert [x['role'] for x in sent]==['research','architect','creative','audit','verify','synthesis'];assert [len(x['previous']) for x in sent]==list(range(6));assert page.locator('#results .result').count()==6
-   assert not errors,errors;browser.close();print('OK: Chromium, avance, tema, SDK pull/push, experimento y ancho móvil')
+   # Mixed-provider run with a controlled browser transport: authorization, consent and usage.
+   page.click('#reset');sent.clear()
+   page.route('**/api/gateway',lambda route:route.fulfill(json={'providers':[{'id':'openai','label':'OpenAI','models':['gpt-fixture']},{'id':'anthropic','label':'Claude','models':['claude-fixture']},{'id':'gemini','label':'Gemini','models':['gemini-fixture']}],'cloudRemaining':6,'cloudLimit':6,'maxOutputTokens':1400}))
+   page.unroute('**/api/council',council_response)
+   def mixed_response(route):
+    data=route.request.post_data_json;sent.append(data)
+    assert route.request.headers.get('authorization')=='Bearer '+token
+    route.fulfill(json={'text':'Fixture '+data['role'],'truncated':False,'usage':{'input':100,'output':20},'cloudRemaining':6-sum(x['provider']!='ollama' for x in sent)})
+   page.route('**/api/council',mixed_response)
+   page.select_option('#provider','gateway');page.fill('#gatewayToken',token);page.click('#gatewayDetect')
+   page.wait_for_function("document.getElementById('gatewayDefault').options.length===4")
+   import json
+   page.select_option('#gatewayDefault',json.dumps(['ollama','fixture-model'],separators=(',',':')));page.click('#gatewayApply')
+   page.select_option('[data-gateway-role="audit"]',json.dumps(['anthropic','claude-fixture'],separators=(',',':')))
+   page.select_option('[data-gateway-role="verify"]',json.dumps(['gemini','gemini-fixture'],separators=(',',':')))
+   page.select_option('[data-gateway-role="synthesis"]',json.dumps(['openai','gpt-fixture'],separators=(',',':')))
+   page.click('#example');page.click('#start');assert page.locator('#run').is_disabled()
+   page.locator('#cloudConsent').check();assert page.locator('#run').is_enabled()
+   page.click('#run');page.wait_for_function("document.getElementById('status').textContent.includes('Equipo completado')")
+   assert [x['provider'] for x in sent]==['ollama','ollama','ollama','anthropic','gemini','openai']
+   assert all(x['cloudConsent']==(x['provider']!='ollama') for x in sent)
+   assert 'Entrada: 100' in page.locator('#usageRows').inner_text();assert 'Solicitudes cloud disponibles en el proceso: 3' in page.locator('#usageRows').inner_text()
+   page.click('#save');assert 'guardada' in page.locator('#status').inner_text()
+   assert not page.evaluate("(t)=>Object.values(localStorage).some(v=>v.includes(t))",token)
+   page.reload();assert page.locator('#gatewayToken').input_value()=='';page.click('#open');assert 'Entrada: 100' in page.locator('#usageRows').inner_text()
+   assert not errors,errors;browser.close();print('OK: Chromium, simulador y gateway mixto, consentimiento y consumo conservado')
  finally:p.terminate();p.wait(timeout=5);p.stdout.close()
