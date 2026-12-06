@@ -123,7 +123,8 @@ function renderWorkflow(){
  const labels={ready:'Disponible',partial:'Parcial',pending:'Pendiente',optional:'Opcional',manual:'Revisión manual'};
  $('wfSteps').replaceChildren(...workflowSteps(kind,state).map(x=>{const box=el('div',undefined,'step');box.dataset.state=x.state==='ready'?'done':x.state==='partial'?'active':'pending';box.append(el('strong',x.label),el('small',labels[x.state]));return box;}));
 }
-for(const id of ['wfKind','title','task','repoUrl'])$(id).addEventListener('input',renderWorkflow);
+for(const id of ['wfKind','title','task'])$(id).addEventListener('input',renderWorkflow);
+$('repoUrl').addEventListener('input',()=>{if(!busy&&!session&&repoData){clearRepository();repoStatus('URL modificada. Examina el nuevo repositorio; las evidencias históricas se conservan.');}render();});
 $('wfApply').onclick=()=>{if(busy||session)return;const spec=workflowSpec($('wfKind').value);if(($('title').value.trim()||$('task').value.trim())&&!confirm('¿Sustituir título y objetivo? Las evidencias se conservan.'))return;$('title').value=spec.title;$('task').value=spec.goal;$('mode').value=spec.mode;$('mode').onchange();$('wfStatus').textContent='Objetivo preparado. Revisa y adapta la tarea.';renderWorkflow();};
 $('wfRun').onclick=async()=>{
  if(busy||session||!workflowSpec($('wfKind').value).repository)return;
