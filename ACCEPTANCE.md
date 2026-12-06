@@ -1,3 +1,25 @@
+# RC18 — Aceptación final
+
+## Puerta de calidad automatizada
+- Quality: batería Python/Node en Linux y Windows; Chromium nativo web, actualización PWA y servidor Desktop.
+- Pages: compilación estática, prueba web y prueba de actualización PWA antes del despliegue.
+- Rechazo de partidas inválidas, determinismo, escenarios, proyectos, recuperación y conflictos entre pestañas, informes, navegación y asistente.
+- Rendimiento del motor sin DOM ni LLM: registrar población, turnos, tiempo y tamaño de estado. Los límites de importación y cuota siguen vigentes.
+- Las pruebas de Poppler requieren que el ejecutable esté disponible; registrar omisiones.
+
+## Pendiente de aceptación manual
+- Windows 11 físico: instalación por usuario, acceso directo COM, actualización, desinstalación manual y recuperación. Linux Mint: menú real y permisos.
+- iOS Safari y otros navegadores físicos: instalación PWA, rendimiento, pantalla táctil, accesibilidad y guardado.
+- Ollama real (chat, embeddings y extracción) con modelos y tiempos documentados. Poppler real: PDF de texto y escaneado, sin prometer OCR.
+- Three.js real e integración en un videojuego externo. El SDK no proporciona por sí mismo un motor gráfico.
+- Revisión visual de las 18 combinaciones, PDF impreso, lectores de pantalla y traducción completa.
+- Auditoría externa de seguridad y decisión de licencia del titular si se pretende distribuir.
+- Portada, carátula y Portal de Apps 404: tareas de publicación separadas.
+
+No se declara GOLD ni se afirma ausencia absoluta de bugs basándose únicamente en CI. Registrar versiones, resultados, omisiones y evidencias antes de la etiqueta final.
+
+## Historial de aceptación RC11 y anteriores
+
 # RC11 — Aceptación Web Edition
 
 1. Publicar mediante workflow `Publish Web Edition` y comprobar el resultado de la prueba nativa.
