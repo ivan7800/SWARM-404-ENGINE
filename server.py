@@ -27,6 +27,10 @@ def cleanup():
         try: WORKER.wait(timeout=3)
         except subprocess.TimeoutExpired: WORKER.kill(); WORKER.wait()
 atexit.register(cleanup)
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url,code,'Redirección Ollama bloqueada',headers,fp)
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs): super().__init__(*args,directory=str(Path(__file__).parent),**kwargs)
     def valid(self): return self.headers.get_all('Host')==['127.0.0.1:8040'] and self.headers.get_all('Origin') in (None,['http://127.0.0.1:8040'])
@@ -39,7 +43,10 @@ class Handler(SimpleHTTPRequestHandler):
         if self.command!='HEAD': self.wfile.write(b)
     def upstream(self,path,data=None):
         req=urllib.request.Request(BASE+path,data=None if data is None else json.dumps(data).encode(),headers={'Content-Type':'application/json'}); 
-        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=35) as r: return json.loads(r.read(2_000_000))
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect()).open(req,timeout=35) as r:
+            raw=r.read(2_000_001)
+            if len(raw)>2_000_000: raise ValueError('Respuesta Ollama demasiado grande')
+            return json.loads(raw)
     def sdk(self, op, data=None):
         if not self.valid()  or not secrets.compare_digest(self.headers.get('Authorization',''), 'Bearer '+TOKEN): return self.reply(403,{'error':'SDK no autorizado'})
         try: result=sdk_call({**(data or {}),'op':op})
@@ -93,7 +100,7 @@ class Handler(SimpleHTTPRequestHandler):
                     src=Path(tmp)/'input.pdf';dst=Path(tmp)/'output.txt'
                     src.write_bytes(raw)
                     subprocess.run([exe,'-f','1','-l','50','-enc','UTF-8',str(src),str(dst)],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=15,check=True)
-                    t=dst.read_bytes().decode('utf-8').strip()
+                    with dst.open(encoding='utf-8') as extracted: t=extracted.read(200000).strip()
                 if not t: return self.reply(422,{'error':'PDF sin texto extraíble; OCR no incluido'})
                 return self.reply(200,{'text':t[:200000]})
             if self.headers.get_content_type()!='application/json': raise ValueError()
