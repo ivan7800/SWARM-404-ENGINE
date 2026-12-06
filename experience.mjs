@@ -20,7 +20,7 @@ const norm=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 export function searchWorkspace(query,{agents=[],projects=[],lang='es'}={}){
  const q=norm(query).trim().slice(0,200),all=sections.map(([id,es,en,k1,k2])=>({type:'section',id,label:lang==='en'?en:es,search:es+' '+en+' '+k1+' '+k2}));
  if(q){for(const a of agents)all.push({type:'agent',id:a.id,label:a.name,search:a.name+' '+a.job+' '+a.faction+' #'+a.id});for(const p of projects)all.push({type:'project',id:p.id,label:p.name,search:p.name+' '+p.description});}
- const result=all.filter(x=>!q||q.split(/\s+/).every(t=>norm(x.search).includes(t))).slice(0,30);
+ const result=all.filter(x=>!q||q.split(/\s+/).every(t=>norm(x.search).includes(t))).sort((a,b)=>{if(!q)return 0;const score=x=>norm(x.label)===q?0:norm(x.label).startsWith(q)?1:norm(x.label).includes(q)?2:3;return score(a)-score(b);}).slice(0,30);
  return result.map(({search,...x})=>x);
 }
 export function wizardSpec(v){
