@@ -6,6 +6,11 @@ from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
 from build_web import build
 class NoCache(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        # Never let file modification timestamps produce 304s in this versioned fixture.
+        for header in ('If-Modified-Since','If-None-Match'):
+            if header in self.headers:del self.headers[header]
+        return super().do_GET()
     def end_headers(self):
         self.send_header('Cache-Control','no-store');super().end_headers()
 with TemporaryDirectory() as tmp:
