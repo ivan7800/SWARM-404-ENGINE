@@ -39,6 +39,6 @@ export function report(input,results){
 }
 export function normalizeSession(raw){
  if(!raw||raw.format!=='swarm-intelligence-v1'||!Array.isArray(raw.results))throw Error('Archivo de sesión inválido');
- const input=validateInput(raw.input);const results=raw.results.map((r,i)=>{if(r.role!==input.roles[i]||typeof r.text!=='string'||!r.text.trim()||r.text.length>MAX_OUTPUT||typeof r.source!=='string'||r.source.length>240)throw Error('Resultado inválido');return {role:r.role,text:r.text,source:r.source};});
+ const input=validateInput(raw.input);if(raw.results.length>input.roles.length)throw Error('Demasiados resultados');const results=raw.results.map((r,i)=>{if(r.role!==input.roles[i]||typeof r.text!=='string'||!r.text.trim()||r.text.length>MAX_OUTPUT||typeof r.source!=='string'||r.source.length>240)throw Error('Resultado inválido');return {role:r.role,text:r.text,source:r.source};});
  return {format:'swarm-intelligence-v1',input,results};
 }
