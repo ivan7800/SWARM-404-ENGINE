@@ -20,8 +20,22 @@ with TemporaryDirectory() as tmp:
             for style in ('solid','terminal','glass'):
                 page.select_option('#surfaceStyle',style);assert page.locator('html').get_attribute('data-surface')==style
             page.select_option('#motionStyle','reduced');page.select_option('#palette','ocean');page.reload();page.wait_for_function("document.documentElement.dataset.palette === 'ocean'");assert page.locator('#palette').input_value()=='ocean';assert page.locator('#motionStyle').input_value()=='reduced'
-            page.click('#step');page.click('#save');page.reload();page.click('#load');assert 'Turno 1' in page.locator('#stats').inner_text()
-            page.select_option('#template','scifi');page.click('#applyTemplate');assert '24' in page.locator('#stats').inner_text();page.click('#run');page.click('#researchRun');assert page.locator('#researchSummary > div').count()==5
+            assert page.locator('#agents .agent-portrait').count()==12
+            assert page.locator('#map .resident-dot').count()==12
+            page.click('#showResidents');assert page.locator('#map .resident-dot').count()==0
+            page.click('#showResidents');assert page.locator('#map .resident-dot').count()==12
+            page.click('#mapEdit');node=page.locator('#map [data-place="plaza"]');node.focus();page.keyboard.press('ArrowRight');assert page.locator('#placeX').input_value()=='51'
+            page.click('#mapUndo');assert page.locator('#placeX').input_value()=='50'
+            node=page.locator('#map [data-place="plaza"]');node.scroll_into_view_if_needed()
+            start=page.evaluate("()=>{const p=new DOMPoint(50,48).matrixTransform(document.querySelector('#map').getScreenCTM());return {x:p.x,y:p.y,scale:document.querySelector('#map').getScreenCTM().a}}")
+            page.mouse.move(start['x'],start['y']);page.mouse.down();page.mouse.move(start['x']+3*start['scale'],start['y'],steps=5);page.mouse.up()
+            assert page.locator('#placeX').input_value()=='53'
+            page.click('#mapUndo');assert page.locator('#placeX').input_value()=='50';page.click('#mapEdit')
+            page.fill('#event','Campanas RC13');page.click('#inject');page.fill('#timelineSearch','campanas rc13');assert page.locator('#visualTimeline .timeline-entry').count()==1;page.locator('#visualTimeline .timeline-entry').click();assert 'Campanas RC13' in page.locator('#timelineDetail').inner_text();page.fill('#timelineSearch','')
+            page.click('#step');assert page.locator('#liveChart polyline').count()==3;assert page.locator('#chartCount').inner_text()=='2 muestras'
+            page.locator('[data-series="fear"]').uncheck();assert page.locator('#liveChart [data-metric="fear"]').count()==0;page.locator('[data-series="fear"]').check()
+            page.click('#save');page.reload();page.click('#load');assert 'Turno 1' in page.locator('#stats').inner_text()
+            page.select_option('#template','scifi');page.click('#applyTemplate');assert '24' in page.locator('#stats').inner_text();page.click('#run');assert page.locator('#chartCount').inner_text()=='21 muestras';page.click('#researchRun');assert page.locator('#researchSummary > div').count()==5
             page.evaluate('scrollTo(0,0)');page.screenshot(path=os.environ.get('SWARM_WEB_SCREENSHOT','/tmp/swarm-web.png'));page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             ctx.set_offline(True);page.reload();page.wait_for_function("document.getElementById('stats').textContent.includes('Turno 0')");page.click('#load');assert 'Turno 1' in page.locator('#stats').inner_text();page.locator('a[href="./game.html"]').first.click();page.wait_for_selector('.person');assert page.locator('#palette').input_value()=='ocean';assert page.locator('#model').is_disabled();page.click('#wait');page.click('#save');page.reload();page.click('#load');assert page.locator('#stats .stat').first.locator('strong').inner_text()=='1';page.locator('a[href="./index.html"]').click();page.wait_for_selector('#agents .agent');assert not errors,errors;assert not api,api;browser.close()
             print('OK: native browser nested path, PWA offline reload, game navigation, persistent saves, mobile, zero API calls')
