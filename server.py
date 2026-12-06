@@ -1,5 +1,6 @@
 """Local-only static server and restricted Ollama proxy. No third-party dependencies."""
 import cloud_gateway
+import verification
 import socket, os, json, urllib.request, urllib.error, subprocess, secrets, shutil, atexit, sys, webbrowser, tempfile
 from threading import Timer
 from threading import Lock
@@ -8,8 +9,9 @@ from pathlib import Path
 from threading import BoundedSemaphore
 BASE='http://127.0.0.1:11434'
 SLOTS=BoundedSemaphore(1)
+VERIFY_SLOTS=BoundedSemaphore(1)
 ROOT=Path(__file__).parent
-STATIC=("/","/index.html","/engine.mjs","/memory.mjs","/intelligence.mjs","/world.mjs","/narrative.mjs","/studio.mjs","/professional.mjs","/validation.mjs","/autonomy.mjs","/deep-memory.mjs","/documents.mjs","/planning.mjs","/research.mjs","/synchronization.mjs","/premium.mjs","/projects.mjs","/scenarios.mjs","/reports.mjs","/experience.mjs","/council.mjs","/repo-audit.mjs","/code-audit.mjs","/intelligence-memory.mjs","/ecosystem-bridge.mjs","/council.html","/council-ui.mjs","/council.css","/studio.css","/game.html","/game.css","/game-ui.mjs","/game-sdk.mjs","/web-runtime.mjs")
+STATIC=("/","/index.html","/engine.mjs","/memory.mjs","/intelligence.mjs","/world.mjs","/narrative.mjs","/studio.mjs","/professional.mjs","/validation.mjs","/autonomy.mjs","/deep-memory.mjs","/documents.mjs","/planning.mjs","/research.mjs","/synchronization.mjs","/premium.mjs","/projects.mjs","/scenarios.mjs","/reports.mjs","/experience.mjs","/council.mjs","/repo-audit.mjs","/code-audit.mjs","/intelligence-memory.mjs","/ecosystem-bridge.mjs","/verification.mjs","/council.html","/council-ui.mjs","/council.css","/studio.css","/game.html","/game.css","/game-ui.mjs","/game-sdk.mjs","/web-runtime.mjs")
 TOKEN=secrets.token_urlsafe(32)
 LOCK=Lock()
 WORKER=None
@@ -162,6 +164,17 @@ class Handler(SimpleHTTPRequestHandler):
         except cloud_gateway.GatewayError as e: self.reply(e.status,{'error':str(e),'cloudRemaining':cloud_gateway.BUDGET.remaining()})
         except Exception: self.reply(503,{'error':'Modelo no disponible, respuesta inválida o tiempo de espera agotado'})
         finally: SLOTS.release()
+    def verify_source(self):
+        try:
+            n=self.body_length()
+            if not 0<n<=400000 or self.headers.get_content_type()!='application/json': raise ValueError()
+            d=json.loads(self.rfile.read(n))
+            if not isinstance(d,dict) or set(d)!= {'kind','source'} or d['kind'] not in verification.KINDS or not isinstance(d['source'],str) or len(d['source'].encode('utf-8'))>verification.MAX_SOURCE or '\0' in d['source']: raise ValueError()
+        except (ValueError,TypeError,KeyError,UnicodeError,RecursionError): return self.reply(400,{'error':'Entrada de verificación inválida'})
+        if not VERIFY_SLOTS.acquire(False): return self.reply(429,{'error':'Comprobador ocupado'})
+        try: return self.reply(200,verification.check_source(d['kind'],d['source']))
+        except Exception: return self.reply(503,{'error':'Comprobador no disponible'})
+        finally: VERIFY_SLOTS.release()
     def do_POST(self):
         if self.path.startswith('/api/v1/'):
             if not self.valid()  or not secrets.compare_digest(self.headers.get('Authorization',''), 'Bearer '+TOKEN): return self.reply(403,{'error':'SDK no autorizado'})
@@ -178,6 +191,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path in ('/api/document/pdf','/api/document/extract'): return self.document()
         if self.path=='/api/embed': return self.embed()
         if self.path=='/api/council': return self.council()
+        if self.path=='/api/verify': return self.verify_source()
         if self.path!='/api/chat': return self.reply(404,{'error':'No encontrado'})
         try:
             n=self.body_length()
