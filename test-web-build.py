@@ -1,4 +1,4 @@
-import json,re
+import json,re,hashlib
 from pathlib import Path
 from build_web import build,FILES
 out=build();assert set(p.name for p in out.iterdir())==set(FILES)|{'sw.js','.nojekyll'}
@@ -10,4 +10,6 @@ for f in out.glob('*.html'):
 m=json.loads((out/'manifest.webmanifest').read_text(encoding='utf-8'));assert m['scope']=='./';assert (out/m['start_url']).is_file()
 for i in m['icons']:assert (out/i['src']).is_file()
 assert '__BUILD_HASH__' not in (out/'sw.js').read_text(encoding='utf-8');assert '__FILES__' not in (out/'sw.js').read_text(encoding='utf-8')
+sw=(out/'sw.js').read_text(encoding='utf-8');assert '__ASSET_HASHES__' not in sw
+hashes=json.loads(re.search(r'const hashes=(\{[^\n]+\});',sw).group(1));assert hashes=={n:hashlib.sha256((out/n).read_bytes()).hexdigest() for n in FILES}
 print('OK: static allowlist, relative paths, manifest, complete dependency graph, no server or private files')
