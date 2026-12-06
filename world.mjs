@@ -6,3 +6,15 @@ export function route(map,from,to){if(!Object.hasOwn(map.nodes,from)||!Object.ha
 export function initWorld(s){s.world??={weather:'despejado',hazards:{}};s.world.hazards??={};for(const a of s.agents){a.position??=a.location==='casa'?home(a):Object.hasOwn(places,a.location)?a.location:'plaza';a.destination??=a.position;}return s;}
 export function advanceWeather(s){if(s.tick%6===0){const options=['despejado','nublado','lluvia','niebla'];s.world.weather=options[Math.floor(s.random()*options.length)];}for(const k of Object.keys(s.world.hazards)){s.world.hazards[k]*=.94;if(s.world.hazards[k]<.02)delete s.world.hazards[k];}}
 export function move(s,a,target,map){const to=target==='casa'?home(a):target;a.destination=to;map.routes??=new Map();const key=JSON.stringify([a.position,to]);if(!map.routes.has(key))map.routes.set(key,route(map,a.position,to));const path=map.routes.get(key);if(path.length>1){if(!(['lluvia','niebla'].includes(s.world.weather)&&s.random()<.25))a.position=path[1];}const danger=s.world.hazards[a.position]??0;a.fear=Math.min(1,a.fear+danger*(1-a.courage)*.15);return a.position===to;}
+
+/* Validate the whole graph in one pass, including dangling links and isolated components. */
+export function validateMap(s){
+ const m=mapNodes(s),ids=Object.keys(m.nodes),adj=new Map(ids.map(id=>[id,[]]));
+ for(const [a,b] of m.links){if(!adj.has(a)||!adj.has(b)||a===b)throw Error('Mapa inválido: conexión');adj.get(a).push(b);adj.get(b).push(a);}
+ const seen=new Set(['plaza']),queue=['plaza'];for(let i=0;i<queue.length;i++)for(const id of adj.get(queue[i]))if(!seen.has(id)){seen.add(id);queue.push(id);}
+ if(seen.size!==ids.length)throw Error('Mapa inválido: ubicación aislada');
+ for(const a of s.agents)if(!adj.has(a.position)||!adj.has(a.destination))throw Error('Posición inválida');
+ for(const id of Object.keys(s.world.hazards))if(!adj.has(id))throw Error('Mapa inválido: peligro sin ubicación');
+ for(const c of s.narrative.cases)if(!adj.has(c.place))throw Error('Mapa inválido: caso sin ubicación');
+ return m;
+}
