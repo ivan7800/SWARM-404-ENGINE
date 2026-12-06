@@ -44,6 +44,13 @@ class ProxyTest(unittest.TestCase):
         data=body if isinstance(body,bytes) else None if body is None else json.dumps(body).encode()
         req=Request('http://127.0.0.1:8040/api/'+path,data=data,headers={'Content-Type':content_type,'Origin':origin,**({'Authorization':'Bearer '+token} if token else {})})
         with urlopen(req,timeout=10) as r: return json.load(r)
+    def test_verify_source(self):
+        self.assertEqual(self.request('verify',{'kind':'python','source':'x = 1'})['status'],'pass')
+        self.assertEqual(self.request('verify',{'kind':'python','source':'x ='})['status'],'fail')
+        self.assertEqual(self.request('verify',{'kind':'js-module','source':'export const x=1'})['status'],'pass')
+        for data,origin,code in [({'kind':'shell','source':'echo x'},'http://127.0.0.1:8040',400),({'kind':'python','source':'x'*65537},'http://127.0.0.1:8040',400),({'kind':'python','source':'x','path':'/tmp/test'},'http://127.0.0.1:8040',400),({'kind':'python','source':'x=1'},'https://example.com',403)]:
+            with self.assertRaises(HTTPError) as e:self.request('verify',data,origin=origin)
+            self.assertEqual(e.exception.code,code)
     def test_chat_embedding_extraction(self):
         self.assertEqual(self.request('models')['models'],['fake-test','redirect-test'])
         self.assertEqual(self.request('chat',{'model':'fake-test','message':'Hola','context':{},'history':[]})['text'],'Respuesta ficticia')
