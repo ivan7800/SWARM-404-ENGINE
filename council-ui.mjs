@@ -321,4 +321,14 @@ $('delete').onclick=()=>{try{if(confirm('¿Eliminar esta copia local?')){localSt
 $('import').onchange=async()=>{const f=$('import').files[0];if(!f||busy)return;busy=true;render();try{if(f.size>300000)throw Error('Sesión demasiado grande');restore(JSON.parse(await f.text()));}catch(e){status(e.message);}finally{$('import').value='';busy=false;render();}};
 $('edition').textContent=webEdition?'WEB · MODO MANUAL':'DESKTOP · OLLAMA / MANUAL';if(webEdition)for(const id of ['ollama','gateway'])$('provider').querySelector('[value='+id+']').disabled=true;
 if(!webEdition)$('provider').value='ollama';
-$('mode').onchange();render();configureWeb();initMemory();
+function workspaceView(value){
+ const groups=[...document.querySelectorAll('[data-workspace]')];if(value!=='all'&&!groups.some(x=>x.dataset.workspace===value))value='all';
+ $('workspaceView').value=value;
+ for(const x of groups)x.hidden=value!=='all'&&x.dataset.workspace!==value;
+ for(const p of document.querySelectorAll('[data-work-panel]'))p.hidden=![...p.querySelectorAll('[data-workspace]')].some(x=>!x.hidden);
+ $('workspaceLayout').classList.toggle('workspace-focus',value!=='all');
+ $('workspaceHint').textContent=value==='all'?'Vista completa. Elige una sección para concentrarte en ella.':'Vista enfocada. El resto del trabajo se conserva; vuelve a Completa cuando quieras.';
+}
+$('workspaceView').onchange=()=>workspaceView($('workspaceView').value);
+for(const a of document.querySelectorAll('[data-work-link]'))a.addEventListener('click',()=>{if($('workspaceView').value!=='all')workspaceView(a.dataset.workLink);});
+$('mode').onchange();render();configureWeb();initMemory();workspaceView('all');
