@@ -30,5 +30,5 @@ self.addEventListener('fetch',event=>{
  if(req.mode==='navigate'&&u.pathname===root.pathname)target=new URL('index.html',root).href;
  else if(req.mode==='navigate'&&['index.html','game.html','council.html'].some(f=>u.pathname===new URL(f,root).pathname)){u.search='';target=u.href;}
  if(!urls.has(target))return;
- event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(target))||fetch(req)));
+ event.respondWith(caches.match(target,{cacheName:CACHE}).then(response=>response||new Response('SWARM: recurso de esta versión no disponible. Reinstala la PWA o limpia su caché.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})));
 });
