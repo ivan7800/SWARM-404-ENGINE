@@ -1,3 +1,10 @@
+# 2.0 RC1 — Intelligence Studio
+
+- Nuevo espacio práctico de análisis multiagente con cinco modos, especialistas configurables y revisión secuencial.
+- Modo manual offline y ejecución local Ollama; evidencias numeradas, PDF de texto opcional, copias de sesión y exportación MD/JSON.
+- Endpoint local restringido, sin herramientas ni ejecución automática; no se implementan proveedores cloud ni acceso autónomo GitHub.
+- Se conserva el simulador 1.0 y sus partidas; el nuevo espacio tiene almacenamiento separado.
+
 # 1.0 — Complete Web Edition
 
 - Identidad de lanzamiento web y extensión de los controles principales bilingües.
