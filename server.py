@@ -8,7 +8,7 @@ from threading import BoundedSemaphore
 BASE='http://127.0.0.1:11434'
 SLOTS=BoundedSemaphore(1)
 ROOT=Path(__file__).parent
-STATIC=("/","/index.html","/engine.mjs","/memory.mjs","/intelligence.mjs","/world.mjs","/narrative.mjs","/studio.mjs","/professional.mjs","/validation.mjs","/autonomy.mjs","/deep-memory.mjs","/documents.mjs","/planning.mjs","/research.mjs","/synchronization.mjs","/premium.mjs","/projects.mjs","/scenarios.mjs","/studio.css","/game.html","/game.css","/game-ui.mjs","/game-sdk.mjs","/web-runtime.mjs")
+STATIC=("/","/index.html","/engine.mjs","/memory.mjs","/intelligence.mjs","/world.mjs","/narrative.mjs","/studio.mjs","/professional.mjs","/validation.mjs","/autonomy.mjs","/deep-memory.mjs","/documents.mjs","/planning.mjs","/research.mjs","/synchronization.mjs","/premium.mjs","/projects.mjs","/scenarios.mjs","/reports.mjs","/studio.css","/game.html","/game.css","/game-ui.mjs","/game-sdk.mjs","/web-runtime.mjs")
 TOKEN=secrets.token_urlsafe(32)
 LOCK=Lock()
 WORKER=None
