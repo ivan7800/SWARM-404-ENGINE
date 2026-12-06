@@ -1,4 +1,4 @@
-# SWARM-404 ENGINE · v1.0.0-rc.17
+# SWARM-404 ENGINE · v1.0.0-rc.18
 **Autonomous Intelligence & Living Worlds — Universal Web Edition**
 
 Motor independiente de simulación multiagente, con inteligencia heurística y Ollama opcional. Diseñado para explorar mundos ficticios, videojuegos y escenarios experimentales. No predice con garantías mercados ni conductas humanas reales. Sin servicios de pago obligatorios.
@@ -7,7 +7,7 @@ Motor independiente de simulación multiagente, con inteligencia heurística y O
 
 La aplicación estática funciona en JavaScript puro, sin instalar dependencias en el dispositivo del usuario. La edición Desktop conserva Python, API y Ollama. Las plantillas temáticas RC15 comparten el motor base y añaden reglas propias, recursos e intervenciones; Comunidad y los mundos anteriores conservan las reglas clásicas.
 
-**Publicación:** sube todos los archivos del proyecto, incluidos `.github/workflows/`, a `main`. En Settings → Pages → Build and deployment → Source, elige **GitHub Actions**. Ejecuta `Publish Web Edition` en Actions si no se ha disparado al subir el código. El workflow Pages construye y comprueba el artefacto estático. El workflow Quality comprueba también la navegación bajo un subdirectorio, la persistencia, la PWA offline y la biblioteca de proyectos en Chromium. La URL prevista es `https://ivan7800.github.io/SWARM-404-ENGINE/`, si se crea ese repositorio. No actives Pages sobre la raíz del código fuente: el build marca explícitamente la edición web.
+**Publicación:** sube todos los archivos del proyecto, incluidos `.github/workflows/`, a `main`. En Settings → Pages → Build and deployment → Source, elige **GitHub Actions**. Ejecuta `Publish Web Edition` en Actions si no se ha disparado al subir el código. El workflow Pages comprueba el artefacto estático, la navegación y la actualización PWA en Chromium antes de desplegar. El workflow Quality comprueba también la navegación bajo un subdirectorio, la persistencia, la PWA offline y la biblioteca de proyectos en Chromium. La URL prevista es `https://ivan7800.github.io/SWARM-404-ENGINE/`, si se crea ese repositorio. No actives Pages sobre la raíz del código fuente: el build marca explícitamente la edición web.
 
 **Alternativa:** el ZIP Web Edition contiene únicamente los recursos estáticos compilados. Puedes subirlos a la raíz de un repositorio web separado o a una rama específica y configurar Pages para publicar desde esa rama. No mezcles estos archivos compilados con la raíz del repositorio de código fuente.
 
@@ -21,6 +21,12 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist/web
 Abre `http://127.0.0.1:8080/`. No abras `index.html` con doble clic: los módulos necesitan HTTP(S). Primera visita online; tras instalarse el service worker los recursos pueden abrirse offline. Si hay una actualización de caché, cierra las pestañas de SWARM antes de volver a abrir. La disponibilidad offline y el almacenamiento dependen del navegador. La instalación PWA usa el menú del navegador (en iOS, Safari → Compartir → Añadir a pantalla de inicio). El botón de instalación solo aparece cuando el navegador ofrece ese evento.
 
 Los guardados web se separan por ruta del proyecto, dentro del almacenamiento del origen. No se sincronizan entre equipos; exporta JSON con frecuencia y antes de borrar datos del navegador. No guardes información confidencial: el almacenamiento del mismo origen no es una frontera de seguridad entre aplicaciones. Web no envía datos a Ollama ni a API remotas; admite chat heurístico, búsqueda léxica, TXT/MD/JSON etiquetados. Ollama, PDF, embeddings y sincronización central quedan en Desktop. La navegación, el asistente de mundos y la ayuda permiten español/inglés. Los paneles y mensajes avanzados siguen en español; no es una traducción integral.
+
+## RC18 — Final Acceptance
+
+Consulta [ACCEPTANCE.md](ACCEPTANCE.md) para criterios de aceptación y [QA.md](QA.md) para el alcance de las pruebas. Quality verifica Windows y Linux, navegador nativo web y Desktop y actualización PWA; las pruebas adicionales cubren restauraciones narrativas, conectividad del mapa y estabilidad prolongada. El proxy Ollama rechaza redirecciones HTTP.
+
+La aceptación automatizada no equivale a certificar todos los dispositivos, una auditoría externa ni inferencia Ollama real. La interfaz inglesa sigue siendo parcial. No se asigna una licencia de distribución sin decisión del titular.
 
 ## User Experience — primeros pasos
 
