@@ -45,3 +45,35 @@ html[data-surface="solid"] .web-welcome,html[data-surface="solid"] #metrics>div,
 html[data-surface="terminal"] .web-welcome,html[data-surface="terminal"] #metrics>div,html[data-surface="terminal"] .sidebar{background:var(--panel)}html[data-surface="terminal"] .web-welcome::after{display:none}html[data-surface="terminal"] button,html[data-surface="terminal"] .sidebar nav a,html[data-surface="terminal"] .brand-mark,html[data-surface="terminal"] .local-label{border-radius:3px}
 @media(max-width:850px){.sidebar{width:100%;padding:8px 12px}.brand{padding-bottom:7px}.brand-mark{border-radius:8px}.brand-mark svg{width:19px;height:19px}.sidebar nav a{padding:7px 9px;gap:6px}.nav-index{display:none}.nav-icon{width:15px;height:15px}main{margin-left:0;padding:18px 12px 48px}.topbar>div:first-child{flex-basis:100%}.control-group{padding:12px}}
 @media(max-width:450px){.topbar .appearance-controls{flex-basis:100%}.top-actions{gap:4px}.web-welcome{padding:16px}.control-group{padding:10px}#metrics>div{padding:11px}button{min-height:40px}}
+
+/* Living Worlds RC13: observation instruments and bounded map motion. */
+.live-chart{margin:12px 0 18px;padding:18px;background:var(--panel)}
+.living-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.living-head h3{margin:0 0 8px;font-size:19px;letter-spacing:-.02em;color:var(--text)}
+.living-head .eyebrow{margin-bottom:4px}
+.chart-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px}
+.chart-legend label{font-size:13px;font-weight:600;gap:5px}
+.chart-legend input{margin:0;accent-color:var(--accent)}
+.chart-legend label:before{content:"";width:8px;height:8px;border-radius:50%;background:#f39eaa}
+.chart-legend label:nth-child(2):before{background:#84e3c3}
+.chart-legend label:nth-child(3):before{background:#f1ca77}
+#liveChart{width:100%;background:#142333;border-radius:12px;overflow:hidden}
+#chartDetail{margin:10px 0 4px;font-size:13px;font-variant-numeric:tabular-nums}
+.agent-heading{display:flex;align-items:flex-start;gap:10px;min-width:0;margin-bottom:12px}
+.agent-heading>div{min-width:0;flex:1}
+.agent-heading strong{display:block;color:var(--text);font-size:15px;overflow-wrap:anywhere}
+.agent-heading p{font-size:12px;color:var(--muted);margin:4px 0 0;overflow-wrap:anywhere}
+.agent-portrait{width:54px;height:54px;flex:0 0 54px;border:1px solid var(--line);border-radius:12px}
+.agent>p{font-size:13px}.agent>button{width:100%;margin-top:8px}
+#map.editing .map-node{cursor:grab;touch-action:none}#map.editing .map-node:active{cursor:grabbing}
+#map.editing{touch-action:none;outline:2px solid var(--accent);outline-offset:-2px}
+#mapEdit[aria-pressed=true]{background:var(--primary);color:var(--on-primary);border-color:transparent}
+#mapLegend,#mapEditHint{font-size:12px}
+.resident-dot{pointer-events:none}
+.visual-timeline{position:relative;display:grid;gap:8px;max-height:490px;overflow:auto;padding:3px 4px 5px 16px;border-left:2px solid var(--line)}
+.timeline-entry{position:relative;display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr);align-items:start;gap:12px;text-align:left;width:100%;margin:0;padding:12px;background:var(--raised);font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.timeline-entry:before{content:"";position:absolute;left:4px;top:17px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.timeline-entry[aria-current=true]{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+.timeline-time{color:var(--accent);font:11px/1.6 ui-monospace,monospace;padding-left:7px}
+#timelineDetail{margin:12px 0 0;font-size:13px;color:var(--text);overflow-wrap:anywhere}
+@media(max-width:450px){.live-chart{padding:10px}.timeline-entry{grid-template-columns:1fr;gap:4px}.agent-portrait{width:46px;height:46px;flex-basis:46px}}
