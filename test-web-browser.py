@@ -109,9 +109,26 @@ with TemporaryDirectory() as tmp:
             # Intelligence Studio: a real manual workflow, local snapshots and offline reopen.
             page.goto(base+'council.html');page.wait_for_function("document.getElementById('edition').textContent.includes('WEB')")
             assert page.locator('#provider option[value="ollama"]').is_disabled()
+            # Public GitHub API fixture: verify repository evidence selection in the actual browser.
+            import base64
+            code='const x = 1;\nconsole.log(x);\n';sha='a'*40;tree_sha='b'*40;blob_sha='c'*40
+            calls=[]
+            def github_fixture(route):
+                url=route.request.url;calls.append(url)
+                if url.endswith('/repos/demo/project'):data={'private':False,'default_branch':'main'}
+                elif url.endswith('/commits/main'):data={'sha':sha,'commit':{'tree':{'sha':tree_sha}}}
+                elif '/git/trees/' in url:data={'truncated':False,'tree':[{'type':'blob','mode':'100644','sha':blob_sha,'size':len(code.encode()),'path':'main.js'},{'type':'blob','mode':'100644','sha':blob_sha,'size':len(code.encode()),'path':'.env'}]}
+                elif '/git/blobs/' in url:data={'sha':blob_sha,'size':len(code.encode()),'encoding':'base64','content':base64.b64encode(code.encode()).decode()}
+                else:raise AssertionError(url)
+                route.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'})
+            page.route('https://api.github.com/**',github_fixture)
+            page.fill('#repoUrl','https://github.com/demo/project');page.click('#repoInspect');page.wait_for_function("document.getElementById('repoSummary').textContent.includes('demo/project')")
+            assert page.locator('#repoFile option').count()==1
+            page.click('#repoInventory');page.click('#repoRead');page.wait_for_function("document.getElementById('repoPreview').textContent.includes('console.log')")
+            page.fill('#repoFirst','2');page.fill('#repoLast','2');page.click('#repoAdd');assert '2/12' in page.locator('#evidenceCount').inner_text();assert len(calls)==4
             page.select_option('#mode','code');page.click('#example');page.fill('#evidenceName','main.js');page.fill('#evidenceText','const x=1;');page.click('#addEvidence');page.click('#start')
             assert page.locator('#steps .step').count()==6
-            assert 'E1' in page.locator('#prompt').input_value()
+            assert 'E1' in page.locator('#prompt').input_value();assert sha in page.locator('#prompt').input_value();assert '2: console.log(x);' in page.locator('#prompt').input_value()
             for i in range(6):
                 page.fill('#answer',f'Respuesta de prueba {i}');page.click('#accept')
             assert page.locator('#results .result').count()==6;assert not page.locator('#manual').is_visible()
