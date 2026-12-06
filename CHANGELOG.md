@@ -1,3 +1,10 @@
+# RC15 — Scenario Engine
+
+- Seis escenarios con reglas deterministas, dos indicadores de recursos, presupuesto e intervenciones propias; Comunidad conserva el motor clásico.
+- Efectos sobre agentes y economía, cronología de intervenciones, panel de recursos y nueva plantilla literaria.
+- Estado opcional validado y persistente; mundos anteriores sin escenario no cambian de reglas.
+- Conserva Project Studio, Living Worlds y Aurora; no añade simulación física ni predicción empírica.
+
 # RC14 — Project Studio
 
 - Biblioteca IndexedDB de hasta 30 mundos independientes, con fichas, búsqueda y creación desde sesión o plantilla.
