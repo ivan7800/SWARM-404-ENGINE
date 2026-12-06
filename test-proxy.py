@@ -33,15 +33,16 @@ class ProxyTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fake=ThreadingHTTPServer(('127.0.0.1',0),FakeOllama);cls.thread=threading.Thread(target=cls.fake.serve_forever,daemon=True);cls.thread.start();cls.temp=tempfile.TemporaryDirectory()
-        code="import server; server.BASE="+repr(f'http://127.0.0.1:{cls.fake.server_port}')+"; s=server.ThreadingHTTPServer(('127.0.0.1',8040),server.Handler); print('ready',flush=True); s.serve_forever()"
-        cls.proc=subprocess.Popen([sys.executable,'-c',code],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,env={**os.environ,'SWARM_STATE_FILE':cls.temp.name+'/state.json'})
-        if cls.proc.stdout.readline().strip()!='ready': raise RuntimeError('No se pudo iniciar servidor de prueba')
+        code="import server; server.BASE="+repr(f'http://127.0.0.1:{cls.fake.server_port}')+"; s=server.ThreadingHTTPServer(('127.0.0.1',8040),server.Handler); print(server.TOKEN,flush=True); server.cloud_gateway.transport=lambda url,headers,body:{'status':'completed','output':[{'type':'message','content':[{'type':'output_text','text':'Cloud fixture'}]}],'usage':{'input_tokens':42,'output_tokens':7,'total_tokens':49}}; s.serve_forever()"
+        cls.proc=subprocess.Popen([sys.executable,'-c',code],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,env={**os.environ,'SWARM_STATE_FILE':cls.temp.name+'/state.json','SWARM_ENABLE_CLOUD':'1','OPENAI_API_KEY':'fixture-only','SWARM_OPENAI_MODELS':'gpt-fixture','SWARM_CLOUD_CALL_LIMIT':'1','ANTHROPIC_API_KEY':'','GEMINI_API_KEY':''})
+        cls.token=cls.proc.stdout.readline().strip()
+        if not cls.token: raise RuntimeError('No se pudo iniciar servidor de prueba')
     @classmethod
     def tearDownClass(cls):
         cls.proc.terminate();cls.proc.wait(timeout=5);cls.proc.stdout.close();cls.fake.shutdown();cls.fake.server_close();cls.thread.join(timeout=5);cls.temp.cleanup()
-    def request(self,path,body=None,content_type='application/json',origin='http://127.0.0.1:8040'):
+    def request(self,path,body=None,content_type='application/json',origin='http://127.0.0.1:8040',token=None):
         data=body if isinstance(body,bytes) else None if body is None else json.dumps(body).encode()
-        req=Request('http://127.0.0.1:8040/api/'+path,data=data,headers={'Content-Type':content_type,'Origin':origin})
+        req=Request('http://127.0.0.1:8040/api/'+path,data=data,headers={'Content-Type':content_type,'Origin':origin,**({'Authorization':'Bearer '+token} if token else {})})
         with urlopen(req,timeout=10) as r: return json.load(r)
     def test_chat_embedding_extraction(self):
         self.assertEqual(self.request('models')['models'],['fake-test','redirect-test'])
@@ -58,6 +59,20 @@ class ProxyTest(unittest.TestCase):
         self.assertEqual(e.exception.code,403)
         with self.assertRaises(HTTPError) as e: self.request('council',{**body,'model':'redirect-test'})
         self.assertEqual(e.exception.code,503)
+    def test_cloud_authorization_and_budget(self):
+        with self.assertRaises(HTTPError) as e: self.request('gateway')
+        self.assertEqual(e.exception.code,403)
+        cfg=self.request('gateway',token=self.token)
+        self.assertEqual(cfg['providers'],[{'id':'openai','label':'OpenAI','models':['gpt-fixture']}])
+        self.assertNotIn('fixture-only',str(cfg));self.assertEqual(cfg['cloudRemaining'],1)
+        body={'provider':'openai','model':'gpt-fixture','role':'research','mode':'code','task':'Review','evidence':[],'previous':[],'cloudConsent':True}
+        for payload,token,origin,status in [(body,None,'http://127.0.0.1:8040',403),({**body,'cloudConsent':False},self.token,'http://127.0.0.1:8040',403),(body,self.token,'https://example.com',403),({**body,'model':'not-allowed'},self.token,'http://127.0.0.1:8040',400)]:
+            with self.assertRaises(HTTPError) as e: self.request('council',payload,token=token,origin=origin)
+            self.assertEqual(e.exception.code,status)
+        r=self.request('council',body,token=self.token)
+        self.assertEqual(r['text'],'Cloud fixture');self.assertEqual(r['usage']['total'],49);self.assertEqual(r['cloudRemaining'],0)
+        with self.assertRaises(HTTPError) as e: self.request('council',body,token=self.token)
+        self.assertEqual(e.exception.code,429)
     def test_no_redirect(self):
         with self.assertRaises(HTTPError) as e:
             self.request('chat',{'model':'redirect-test','message':'Hola','context':{}})
