@@ -1,4 +1,4 @@
-# SWARM-404 ENGINE · v1.0.0-rc.18
+# SWARM-404 ENGINE · v1.0.0 Complete Web Edition
 **Autonomous Intelligence & Living Worlds — Universal Web Edition**
 
 Motor independiente de simulación multiagente, con inteligencia heurística y Ollama opcional. Diseñado para explorar mundos ficticios, videojuegos y escenarios experimentales. No predice con garantías mercados ni conductas humanas reales. Sin servicios de pago obligatorios.
@@ -20,9 +20,9 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist/web
 
 Abre `http://127.0.0.1:8080/`. No abras `index.html` con doble clic: los módulos necesitan HTTP(S). Primera visita online; tras instalarse el service worker los recursos pueden abrirse offline. Si hay una actualización de caché, cierra las pestañas de SWARM antes de volver a abrir. La disponibilidad offline y el almacenamiento dependen del navegador. La instalación PWA usa el menú del navegador (en iOS, Safari → Compartir → Añadir a pantalla de inicio). El botón de instalación solo aparece cuando el navegador ofrece ese evento.
 
-Los guardados web se separan por ruta del proyecto, dentro del almacenamiento del origen. No se sincronizan entre equipos; exporta JSON con frecuencia y antes de borrar datos del navegador. No guardes información confidencial: el almacenamiento del mismo origen no es una frontera de seguridad entre aplicaciones. Web no envía datos a Ollama ni a API remotas; admite chat heurístico, búsqueda léxica, TXT/MD/JSON etiquetados. Ollama, PDF, embeddings y sincronización central quedan en Desktop. La navegación, el asistente de mundos y la ayuda permiten español/inglés. Los paneles y mensajes avanzados siguen en español; no es una traducción integral.
+Los guardados web se separan por ruta del proyecto, dentro del almacenamiento del origen. No se sincronizan entre equipos; exporta JSON con frecuencia y antes de borrar datos del navegador. No guardes información confidencial: el almacenamiento del mismo origen no es una frontera de seguridad entre aplicaciones. Web no envía datos a Ollama ni a API remotas; admite chat heurístico, búsqueda léxica, TXT/MD/JSON etiquetados. Ollama, PDF, embeddings y sincronización central quedan en Desktop. La navegación, el asistente de mundos, la ayuda y los controles principales permiten español/inglés. Los paneles y mensajes avanzados siguen en español; no es una traducción integral.
 
-## RC18 — Final Acceptance
+## 1.0 — Complete Web Edition
 
 Consulta [ACCEPTANCE.md](ACCEPTANCE.md) para criterios de aceptación y [QA.md](QA.md) para el alcance de las pruebas. Quality verifica Windows y Linux, navegador nativo web y Desktop y actualización PWA; las pruebas adicionales cubren restauraciones narrativas, conectividad del mapa y estabilidad prolongada. El proxy Ollama rechaza redirecciones HTTP.
 
@@ -32,7 +32,7 @@ La aceptación automatizada no equivale a certificar todos los dispositivos, una
 
 Pulsa Nuevo mundo y sigue tres pasos: nombre, plantilla (o población personalizada con semilla y prefijo), revisión y creación. Se usa la biblioteca IndexedDB y se guarda primero el proyecto activo; si vas a sustituir una sesión libre, exporta una copia. Ctrl+K o Cmd+K busca áreas, habitantes y proyectos por nombre o palabras clave. Seleccionar un proyecto en la búsqueda no lo abre automáticamente. La vista Enfoque presenta una sola sección; Completa conserva todas las áreas. Ayuda contiene un recorrido de cinco pasos con enlaces a las herramientas y recuerda tu posición. Avisos reúne hasta 40 mensajes de la sesión, sin persistirlos. Los ajustes de navegación, vista y ayuda se conservan localmente.
 
-English traduce la navegación y las nuevas ventanas de búsqueda, creación y ayuda; los controles avanzados y mensajes del motor permanecen en español. La traducción completa, el lector de pantalla en dispositivos físicos y la aceptación manual quedan pendientes.
+English traduce la navegación, las ventanas de búsqueda, creación y ayuda, los botones principales de simulación, proyectos e informes y algunos encabezados. Los controles avanzados y mensajes del motor permanecen en español. La traducción completa, el lector de pantalla en dispositivos físicos y la aceptación manual quedan pendientes.
 
 ## Intelligence Reports — análisis de simulaciones
 
@@ -103,4 +103,4 @@ Si el estado está corrupto, no se reinicia automáticamente ni se destruye la c
 
 Ejecuta `python check.py` con la aplicación cerrada. Los tests usan directorios temporales; no modifican tu estado central. Para navegador instala las herramientas de pruebas: `python -m pip install playwright` y `python -m playwright install chromium` (Linux puede necesitar dependencias de sistema). Después `python check.py --browser`. Opción `--browser-offline` verifica DOM y transporte de prueba sin navegación HTTP nativa. No ejecuta Ollama real.
 
-Consulta `QA.md` para resultados medidos y `ACCEPTANCE.md` para las comprobaciones físicas pendientes. La CI de GitHub está preparada, no ejecutada en GitHub. Este paquete es una **Release Candidate**, no Gold Master: falta validar navegador HTTP nativo, Windows físico, Ollama real y Three.js real. El programa no es un EXE autónomo. No se ha asignado licencia ni publicado el repositorio. La evolución histórica se conserva en `HISTORY.md` y `CHANGELOG.md`.
+Consulta `QA.md` y `ACCEPTANCE.md`. GitHub Actions ha validado Windows, Linux y Chromium nativo web y Desktop en RC18. La edición web está publicada como Complete Edition; Desktop sigue en RC18, pendiente de aceptación física, Ollama y Three.js reales. El programa no es un EXE autónomo. No se ha asignado licencia de distribución. La evolución histórica se conserva en `HISTORY.md` y `CHANGELOG.md`.
