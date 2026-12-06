@@ -1,4 +1,4 @@
-import {webEdition,localKey,configureWeb} from './web-runtime.mjs';
+import {webEdition,localKey,configureWeb,configureAppearance} from './web-runtime.mjs';
 import {GameSession,mysteryDemo} from './game-sdk.mjs';
 let g=mysteryDemo(),busy=false;
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -15,4 +15,4 @@ $('wait').onclick=()=>action(()=>g.wait());$('alert').onclick=()=>action(()=>g.r
 
 $('exportGame').onclick=()=>action(()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(g.save(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='swarm-game.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return 'Partida exportada.';});
 $('importGame').onchange=async()=>{const input=$('importGame'),file=input.files[0];if(!file)return;try{if(file.size>5000000)throw Error('Archivo demasiado grande');const next=GameSession.restore(JSON.parse(await file.text()));if(confirm('¿Sustituir la partida actual?'))action(()=>{g=next;return 'Partida importada.';});}catch(e){$('status').textContent=e.message;}finally{input.value='';}};
-if(webEdition){$('model').value='';$('model').disabled=true;$('model').placeholder='Solo Desktop';}configureWeb();
+if(webEdition){$('model').value='';$('model').disabled=true;$('model').placeholder='Solo Desktop';}configureAppearance();configureWeb();
