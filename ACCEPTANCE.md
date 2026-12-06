@@ -1,3 +1,7 @@
+# Complete Web Edition 1.0 — alcance del lanzamiento
+
+La edición web es estable para el alcance validado en CI. No se certifica Desktop GOLD; los criterios manuales de RC18 siguen vigentes. No se afirma traducción íntegra ni auditoría externa. Las pruebas de navegador y Pages deben pasar antes de publicar cada revisión.
+
 # RC18 — Aceptación final
 
 ## Puerta de calidad automatizada
