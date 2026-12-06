@@ -1,5 +1,5 @@
 """Local-only static server and restricted Ollama proxy. No third-party dependencies."""
-import socket, os, json, urllib.request, urllib.error, subprocess, secrets, shutil, atexit, sys, webbrowser
+import socket, os, json, urllib.request, urllib.error, subprocess, secrets, shutil, atexit, sys, webbrowser, tempfile
 from threading import Timer
 from threading import Lock
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -87,8 +87,13 @@ class Handler(SimpleHTTPRequestHandler):
                 if self.headers.get_content_type()!='application/pdf' or not raw.startswith(b'%PDF-'): raise ValueError()
                 exe=shutil.which('pdftotext')
                 if not exe: return self.reply(503,{'error':'Instala Poppler (pdftotext) o importa TXT'})
-                r=subprocess.run([exe,'-f','1','-l','50','-enc','UTF-8','-','-'],input=raw,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=15,check=True)
-                t=r.stdout.decode('utf-8').strip()
+                # Some Windows Poppler builds do not handle binary stdin reliably.
+                # A private temporary directory also avoids reopening a locked file on Windows.
+                with tempfile.TemporaryDirectory(prefix='swarm-pdf-') as tmp:
+                    src=Path(tmp)/'input.pdf';dst=Path(tmp)/'output.txt'
+                    src.write_bytes(raw)
+                    subprocess.run([exe,'-f','1','-l','50','-enc','UTF-8',str(src),str(dst)],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=15,check=True)
+                    t=dst.read_bytes().decode('utf-8').strip()
                 if not t: return self.reply(422,{'error':'PDF sin texto extraíble; OCR no incluido'})
                 return self.reply(200,{'text':t[:200000]})
             if self.headers.get_content_type()!='application/json': raise ValueError()
