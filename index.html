@@ -192,7 +192,7 @@ function switchProject(record,next){
 async function projectAction(fn,{pause=true}={}){
  if(projectBusy||!projectDB)return;
  if(syncBusy||busy){projectStatus('Hay una operación de IA o API en curso. Termínala antes de cambiar de proyecto.');return;}
- projectBusy=true;if(pause)stop();disableSync();
+ projectBusy=true;if(pause){stop();disableSync();}
  const panels=[...document.querySelectorAll('main > section:not(#projects)')];for(const p of panels)p.inert=true;refreshProjectControls();
  try{if(savePromise)await savePromise;await fn();}
  catch(e){projectStatus(e.message||String(e));}
@@ -207,7 +207,7 @@ $('projectCreate').onclick=()=>projectAction(async()=>{
 });
 $('projectOpen').onclick=()=>projectAction(async()=>{const id=projectSelected();if(activeProject?.id===id)return;if(!activeProject&&!confirm('¿Abrir otro mundo? Guarda o exporta antes la sesión libre si quieres conservarla.'))return;await flushProject();const r=requireRecord(await projectDB.get(id)),next=checkedState(r.state);switchProject(r,next);await reloadProjects(r.id);projectStatus('Proyecto abierto.');});
 $('projectSave').onclick=()=>projectAction(async()=>{if(await saveProjectNow())projectStatus('Proyecto guardado.');},{pause:false});
-$('projectClose').onclick=()=>projectAction(async()=>{await flushProject();switchProject(null,s);projectStatus('Proyecto cerrado. El mundo sigue abierto como sesión libre.');});
+$('projectClose').onclick=()=>projectAction(async()=>{if(projectConflict){if(!confirm('El proyecto cambió en otra pestaña. ¿Cerrar sin sobrescribirlo? Tu mundo actual seguirá abierto en sesión libre; puedes exportarlo o crear una copia.'))return;}else await flushProject();switchProject(null,s);projectStatus('Proyecto cerrado. El mundo sigue abierto como sesión libre.');});
 $('projectRename').onclick=()=>projectAction(async()=>{const id=projectSelected(),name=projectName($('projectName').value),description=projectDescription($('projectDescription').value);await flushProject();const old=requireRecord(await projectDB.get(id)),shown=projectList.find(p=>p.id===id);if(shown?.revision!==old.revision)throw Error('El proyecto cambió en otra pestaña. Actualiza la biblioteca.');const r=await projectDB.save(id,old.revision,old.state,{name,description});if(activeProject?.id===id)activeProject=r;await reloadProjects(id);projectStatus('Ficha actualizada.');});
 $('projectDuplicate').onclick=()=>projectAction(async()=>{const id=projectSelected();await flushProject();const r=requireRecord(await projectDB.get(id)),copy=await projectDB.create((r.name.slice(0,70)+' (copia)').slice(0,80),r.description,r.state);await reloadProjects(copy.id);selectProject();projectStatus('Copia independiente creada.');});
 $('projectRecover').onclick=()=>projectAction(async()=>{const id=projectSelected();await flushProject();const r=requireRecord(await projectDB.get(id)),shown=projectList.find(p=>p.id===id);if(r.revision!==shown?.revision||!r.previous)throw Error('No hay copia disponible o cambió el proyecto. Actualiza la biblioteca.');if(!confirm('¿Recuperar el estado anterior? El estado actual pasará a ser la copia de recuperación.'))return;const next=checkedState(r.previous),saved=await projectDB.save(id,r.revision,r.previous);if(activeProject?.id===id)switchProject(saved,next);await reloadProjects(id);projectStatus('Copia anterior recuperada.');});
