@@ -1,4 +1,4 @@
-# SWARM-404 Intelligence Studio — 2.0 RC3
+# SWARM-404 Intelligence Studio — 2.0 RC4
 
 Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intelligence Studio** desde el Command Center o `council.html`.
 
@@ -10,6 +10,14 @@ Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intel
 - En Desktop: instala Python 3.10+ y Ollama, descarga un modelo local (p. ej. `ollama pull qwen2.5:3b`), ejecuta `python server.py --open-browser` desde el repositorio y abre `http://127.0.0.1:8040/council.html`. Detecta modelos, prepara el equipo y ejecuta los agentes. El tiempo depende de hardware y modelo. Cada solicitud tiene un límite de 120 segundos; si falla, conserva resultados parciales. Detener finaliza después del agente activo.
 - Auditoría GitHub: introduce una URL pública, examina el árbol fijado a un commit de la rama predeterminada, selecciona archivos de texto y añade rangos de líneas a las evidencias. El navegador consulta exclusivamente la API pública de GitHub sin token; requiere conexión y está sujeto a cuota y CORS. No se descargan ni ejecutan repositorios completos, no se consultan repositorios privados, y no se escriben cambios. Los candidatos excluyen archivos binarios, grandes, enlaces simbólicos y nombres habituales de secretos; esto no detecta secretos dentro del código. El inventario ofrece observaciones por nombre, no una auditoría de seguridad completa. Revisa cada fragmento antes de incorporarlo. Exporta informes para usar en Game Studio; la integración automática con Game Studio sigue pendiente. Los proveedores externos se configuran solo en Desktop.
 - No subas secretos, credenciales ni datos corporativos no autorizados. Las copias locales incluyen evidencia y resultados; el almacenamiento del navegador no está cifrado por la aplicación. Revisa la configuración de Ollama antes de enviar datos. El servidor escucha solo en 127.0.0.1 y no admite redirecciones ni modelos con sufijos cloud conocidos; la configuración de Ollama sigue siendo responsabilidad del usuario. Los documentos se tratan como datos no confiables, pero eso no garantiza inmunidad a prompt injection.
+
+## Auditoría estática automática (RC4)
+
+En Intelligence Studio, examina un repositorio público y pulsa Auditar lote prioritario. Selecciona 6, 12 o 24 archivos, hasta 1 MiB en total y 64 KiB por blob. El lote se fija al commit del inventario y se detiene ante un fallo de lectura o a petición del usuario después del archivo actual. No se envía código a la IA ni se ejecutan archivos. Las solicitudes consumen la cuota pública de GitHub.
+
+Las reglas léxicas generan candidatos con gravedad orientativa y ubicación, no vulnerabilidades verificadas: posibles secretos literales (sin reproducir el valor en el hallazgo), evaluación dinámica, HTML dinámico, shell/TLS, CORS, deserialización, permisos CI, referencias mutables, dependencias, marcadores de trabajo y captura vacía de errores. Se detectan referencias relativas JS por patrones y bloques similares de seis líneas normalizadas entre archivos. No es un parser AST, análisis de flujo de datos, escáner CVE o prueba dinámica. Puede producir falsos positivos y negativos, no detecta secretos de forma exhaustiva; revisa rutas e informes antes de compartir.
+
+El informe muestra cobertura respecto a los candidatos visibles, archivos intentados/leídos, errores, árbol parcial, límites de hallazgos y referencias. Exporta JSON o Markdown con plan de revisión para Codex. Puedes añadir un resumen limitado como evidencia del equipo IA, respetando los 16.000 caracteres de sesión. Las propuestas deben verificarse manualmente en contexto. No se ejecutan comandos ni se aplican cambios automáticamente.
 
 ## Multi-Model Gateway (Desktop)
 
