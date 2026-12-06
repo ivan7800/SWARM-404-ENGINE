@@ -111,7 +111,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.reply(200,{'text':t[:200000]})
             if self.headers.get_content_type()!='application/json': raise ValueError()
             d=json.loads(raw);model=d['model'];t=d['text']
-            if not isinstance(model,str) or not 0<len(model)<=200 or not isinstance(t,str) or not 0<len(t)<=12000: raise ValueError()
+            if not isinstance(model,str) or not 0<len(model)<=200 or model.lower().endswith((':cloud','-cloud')) or not isinstance(t,str) or not 0<len(t)<=12000: raise ValueError()
         except Exception: return self.reply(400,{'error':'Documento inválido o excede límites'})
         if not SLOTS.acquire(False): return self.reply(429,{'error':'Modelo ocupado'})
         try:
@@ -198,7 +198,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0<n<=64000: raise ValueError()
             if self.headers.get_content_type()!='application/json': raise ValueError()
             d=json.loads(self.rfile.read(n)); model=d['model']; message=d['message']; c=d['context']; history=d.get('history',[])
-            if not (isinstance(model,str) and 0<len(model)<=200 and isinstance(message,str) and 0<len(message)<=2000 and isinstance(c,dict) and isinstance(history,list)): raise ValueError()
+            if not (isinstance(model,str) and 0<len(model)<=200 and not model.lower().endswith((':cloud','-cloud')) and isinstance(message,str) and 0<len(message)<=2000 and isinstance(c,dict) and isinstance(history,list)): raise ValueError()
         except Exception: return self.reply(400,{'error':'Solicitud inválida'})
         if not SLOTS.acquire(False): return self.reply(429,{'error':'Modelo ocupado'})
         try:
