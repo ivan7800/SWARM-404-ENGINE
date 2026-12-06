@@ -1,3 +1,10 @@
+# 2.0 RC5 — Persistent Intelligence Memory
+
+- Biblioteca IndexedDB de proyectos, auditorías, sesiones, documentos y decisiones; copias portables y límites explícitos.
+- Recuperación textual local, reordenación semántica opcional con Ollama y recuperación de evidencias bajo control del usuario.
+- Comparación conservadora de recuentos por regla y archivo en dos auditorías; distingue cobertura no comparable y no certifica correcciones.
+- Se preservan las copias de sesión y simulador anteriores.
+
 # 2.0 RC4 — Automated Code Auditor
 
 - Auditoría léxica reproducible sin IA, lotes limitados, candidatos clasificados y rutas/líneas.
