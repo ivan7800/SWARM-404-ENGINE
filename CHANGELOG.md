@@ -1,3 +1,10 @@
+# 2.0 RC4 — Automated Code Auditor
+
+- Auditoría léxica reproducible sin IA, lotes limitados, candidatos clasificados y rutas/líneas.
+- Referencias relativas JS, dependencias declaradas, coincidencias textuales y cobertura explícita.
+- Exportación JSON y plan Markdown para Codex, resumen de evidencia, sin ejecución ni modificación del repositorio.
+- Las reglas no certifican vulnerabilidades, CVE o ausencia de errores.
+
 # 2.0 RC3 — Multi-Model AI Gateway
 
 - Adaptadores opt-in OpenAI Responses, Claude Messages y Gemini generateContent; Ollama conservado.
