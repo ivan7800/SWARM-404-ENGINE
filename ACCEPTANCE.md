@@ -1,3 +1,18 @@
+# Intelligence Studio 2.0 RC9 — Candidata final
+
+## Puerta de calidad
+
+Quality debe completar Windows y Linux, Chromium Web, actualización PWA y Desktop. Pages debe superar build y navegador antes de desplegar. La suite incluye simulador, almacenamiento, auditoría de GitHub con fixtures, parsers locales reales, flujos, memoria, gateway simulado, navegación enfocada e instalación por inventario. Revisar resultados en GitHub Actions, incluidas omisiones de Poppler. No confundir scripts superados con cantidad de casos individuales.
+
+## Límites no resueltos mediante CI
+
+- Windows 11 y Linux Mint físicos: instalador, accesos directos, recuperación y actualización; no hay EXE firmado nuevo.
+- Navegadores físicos, iOS Safari, accesibilidad completa y rendimiento de interfaz.
+- Ollama real (chat, extracción, embeddings) y modelos comerciales reales, cuotas, compatibilidad y tratamiento de datos. Los sufijos cloud conocidos se rechazan, pero el administrador debe configurar Ollama para operación local.
+- API pública de GitHub desde el navegador del usuario (cuotas/CORS), integración física Game Studio y paquetes reales. El EXE RC29 anterior de Game Studio no contiene el puente.
+- Seguridad externa, licencia del titular, privacidad de datos, límites de análisis léxico y cobertura. Los parsers no son sandbox general; no se ejecuta código de terceros.
+- No se garantiza ausencia de errores ni certificación GOLD. Los scripts de CI no sustituyen estas comprobaciones.
+
 # Complete Web Edition 1.0 — alcance del lanzamiento
 
 La edición web es estable para el alcance validado en CI. No se certifica Desktop GOLD; los criterios manuales de RC18 siguen vigentes. No se afirma traducción íntegra ni auditoría externa. Las pruebas de navegador y Pages deben pasar antes de publicar cada revisión.
