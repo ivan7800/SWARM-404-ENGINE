@@ -1,3 +1,10 @@
+# 2.0 RC7 — Real Verification Engine
+
+- Parsers reales JSON, Python, JavaScript y TOML, consistencia npm raíz y comprobación aislada Desktop sin ejecución.
+- Importación acotada de JUnit XML y SARIF 2.1.0, recuentos y localizaciones declaradas; no se certifica el productor.
+- Huella SHA-256 de texto, procedencia GitHub, exportación JSON y evidencias diferenciadas.
+- Sin instalación de dependencias, pruebas de juegos, CVE ni ejecución automática de analizadores externos.
+
 # 2.0 RC6 — 404 Ecosystem Integration
 
 - Importación de solicitudes de Game Studio con commit fijado, borrador explícito y exportación de candidatos/nota en formato v1.
