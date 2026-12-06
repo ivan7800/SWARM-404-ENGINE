@@ -9,7 +9,7 @@ from threading import BoundedSemaphore
 BASE='http://127.0.0.1:11434'
 SLOTS=BoundedSemaphore(1)
 ROOT=Path(__file__).parent
-STATIC=("/","/index.html","/engine.mjs","/memory.mjs","/intelligence.mjs","/world.mjs","/narrative.mjs","/studio.mjs","/professional.mjs","/validation.mjs","/autonomy.mjs","/deep-memory.mjs","/documents.mjs","/planning.mjs","/research.mjs","/synchronization.mjs","/premium.mjs","/projects.mjs","/scenarios.mjs","/reports.mjs","/experience.mjs","/council.mjs","/repo-audit.mjs","/code-audit.mjs","/council.html","/council-ui.mjs","/council.css","/studio.css","/game.html","/game.css","/game-ui.mjs","/game-sdk.mjs","/web-runtime.mjs")
+STATIC=("/","/index.html","/engine.mjs","/memory.mjs","/intelligence.mjs","/world.mjs","/narrative.mjs","/studio.mjs","/professional.mjs","/validation.mjs","/autonomy.mjs","/deep-memory.mjs","/documents.mjs","/planning.mjs","/research.mjs","/synchronization.mjs","/premium.mjs","/projects.mjs","/scenarios.mjs","/reports.mjs","/experience.mjs","/council.mjs","/repo-audit.mjs","/code-audit.mjs","/intelligence-memory.mjs","/council.html","/council-ui.mjs","/council.css","/studio.css","/game.html","/game.css","/game-ui.mjs","/game-sdk.mjs","/web-runtime.mjs")
 TOKEN=secrets.token_urlsafe(32)
 LOCK=Lock()
 WORKER=None
@@ -80,7 +80,7 @@ class Handler(SimpleHTTPRequestHandler):
             n=self.body_length()
             if not 0<n<=64000 or self.headers.get_content_type()!='application/json': raise ValueError()
             d=json.loads(self.rfile.read(n)); model=d['model']; inputs=d['input']
-            if not isinstance(model,str) or not 0<len(model)<=200 or not isinstance(inputs,list) or not 1<=len(inputs)<=21 or not all(isinstance(x,str) and 0<len(x)<=2000 for x in inputs): raise ValueError()
+            if not isinstance(model,str) or not 0<len(model)<=200 or model.lower().endswith((':cloud','-cloud')) or not isinstance(inputs,list) or not 1<=len(inputs)<=21 or not all(isinstance(x,str) and 0<len(x)<=2000 for x in inputs): raise ValueError()
         except Exception: return self.reply(400,{'error':'Solicitud inválida'})
         if not SLOTS.acquire(False): return self.reply(429,{'error':'Modelo ocupado'})
         try:
