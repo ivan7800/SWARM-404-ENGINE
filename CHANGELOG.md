@@ -1,3 +1,11 @@
+# RC13 — Living Worlds Visual Experience
+
+- Telemetría de miedo, energía y hambre por turno, 120 muestras en memoria por mundo; filtros de series.
+- Marcadores de hasta 120 habitantes, movimiento interpolado entre posiciones reales y respeto al movimiento reducido.
+- Retratos SVG deterministas por agente, cronología filtrable de acontecimientos y narrativa (80 resultados).
+- Editor de posiciones mediante arrastre o teclado, deshacer último movimiento y persistencia mediante guardado del mundo.
+- No se cambia el motor ni el esquema de partidas. Las visualizaciones representan datos de la simulación, no previsiones reales.
+
 # RC12 — Aurora Studio
 
 - Seis paletas, tres tratamientos de superficie, preferencias persistentes y movimiento reducido.
