@@ -1,4 +1,4 @@
-# SWARM-404 Intelligence Studio — 2.0 RC7
+# SWARM-404 Intelligence Studio — 2.0 RC8
 
 Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intelligence Studio** desde el Command Center o `council.html`.
 
@@ -10,6 +10,14 @@ Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intel
 - En Desktop: instala Python 3.10+ y Ollama, descarga un modelo local (p. ej. `ollama pull qwen2.5:3b`), ejecuta `python server.py --open-browser` desde el repositorio y abre `http://127.0.0.1:8040/council.html`. Detecta modelos, prepara el equipo y ejecuta los agentes. El tiempo depende de hardware y modelo. Cada solicitud tiene un límite de 120 segundos; si falla, conserva resultados parciales. Detener finaliza después del agente activo.
 - Auditoría GitHub: introduce una URL pública, examina el árbol fijado a un commit de la rama predeterminada, selecciona archivos de texto y añade rangos de líneas a las evidencias. El navegador consulta exclusivamente la API pública de GitHub sin token; requiere conexión y está sujeto a cuota y CORS. No se descargan ni ejecutan repositorios completos, no se consultan repositorios privados, y no se escriben cambios. Los candidatos excluyen archivos binarios, grandes, enlaces simbólicos y nombres habituales de secretos; esto no detecta secretos dentro del código. El inventario ofrece observaciones por nombre, no una auditoría de seguridad completa. Revisa cada fragmento antes de incorporarlo. Exporta informes para usar en Game Studio; existe intercambio manual mediante JSON con Game Studio; no hay sincronización automática. Los proveedores externos se configuran solo en Desktop.
 - No subas secretos, credenciales ni datos corporativos no autorizados. Las copias locales incluyen evidencia y resultados; el almacenamiento del navegador no está cifrado por la aplicación. Revisa la configuración de Ollama antes de enviar datos. El servidor escucha solo en 127.0.0.1 y no admite redirecciones ni modelos con sufijos cloud conocidos; la configuración de Ollama sigue siendo responsabilidad del usuario. Los documentos se tratan como datos no confiables, pero eso no garantiza inmunidad a prompt injection.
+
+## Workflow Automation (RC8)
+
+Selecciona una plantilla: auditoría de videojuego, revisión de código, revisión de seguridad, diagnóstico de incidencia IT o preparación de publicación. Preparar objetivo rellena título, modo y tarea; revisa el contenido antes de empezar. Las evidencias existentes se conservan.
+
+Para los flujos de repositorio, introduce una URL pública (o importa una solicitud de Game Studio) y pulsa Leer y auditar repositorio. Con una confirmación, se lee el inventario fijado a un commit y el lote prioritario seleccionado en Auditoría estática. Se respetan los límites anteriores, la cuota de GitHub y la interrupción después del archivo actual. No se envían fuentes a la IA ni se ejecutan pruebas o scripts. El diagnóstico IT usa evidencias aportadas por el usuario.
+
+Los indicadores muestran artefactos disponibles, alcance parcial, pasos pendientes u opcionales, y revisión manual. Exporta un manifiesto JSON de estado (sin fuentes ni claves); no equivale a certificar calidad. Los informes detallados se exportan en sus respectivos módulos. Selecciona y revisa las evidencias antes de preparar el equipo IA; siguen siendo necesarias las autorizaciones locales/cloud correspondientes. La aprobación, memoria y publicación permanecen bajo control humano. No hay programación desatendida, sincronización automática ni ejecución autónoma de comandos.
 
 ## Real Verification Engine (RC7)
 
