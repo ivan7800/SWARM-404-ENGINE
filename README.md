@@ -1,4 +1,4 @@
-# SWARM-404 Intelligence Studio — 2.0 RC6
+# SWARM-404 Intelligence Studio — 2.0 RC7
 
 Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intelligence Studio** desde el Command Center o `council.html`.
 
@@ -10,6 +10,14 @@ Herramienta de análisis asistido, con el simulador 1.0 preservado. Abre **Intel
 - En Desktop: instala Python 3.10+ y Ollama, descarga un modelo local (p. ej. `ollama pull qwen2.5:3b`), ejecuta `python server.py --open-browser` desde el repositorio y abre `http://127.0.0.1:8040/council.html`. Detecta modelos, prepara el equipo y ejecuta los agentes. El tiempo depende de hardware y modelo. Cada solicitud tiene un límite de 120 segundos; si falla, conserva resultados parciales. Detener finaliza después del agente activo.
 - Auditoría GitHub: introduce una URL pública, examina el árbol fijado a un commit de la rama predeterminada, selecciona archivos de texto y añade rangos de líneas a las evidencias. El navegador consulta exclusivamente la API pública de GitHub sin token; requiere conexión y está sujeto a cuota y CORS. No se descargan ni ejecutan repositorios completos, no se consultan repositorios privados, y no se escriben cambios. Los candidatos excluyen archivos binarios, grandes, enlaces simbólicos y nombres habituales de secretos; esto no detecta secretos dentro del código. El inventario ofrece observaciones por nombre, no una auditoría de seguridad completa. Revisa cada fragmento antes de incorporarlo. Exporta informes para usar en Game Studio; existe intercambio manual mediante JSON con Game Studio; no hay sincronización automática. Los proveedores externos se configuran solo en Desktop.
 - No subas secretos, credenciales ni datos corporativos no autorizados. Las copias locales incluyen evidencia y resultados; el almacenamiento del navegador no está cifrado por la aplicación. Revisa la configuración de Ollama antes de enviar datos. El servidor escucha solo en 127.0.0.1 y no admite redirecciones ni modelos con sufijos cloud conocidos; la configuración de Ollama sigue siendo responsabilidad del usuario. Los documentos se tratan como datos no confiables, pero eso no garantiza inmunidad a prompt injection.
+
+## Real Verification Engine (RC7)
+
+En Verificación técnica, selecciona un archivo local UTF-8 o usa un blob completo de GitHub ya leído. Comprueba JSON mediante JSON.parse y consistencia de las declaraciones de dependencias de raíz entre package.json y package-lock v2/v3. En Desktop, Python AST + compile verifica sintaxis y compilación sin ejecutar; Node.js --check valida JavaScript en modo ESM o CommonJS seleccionado explícitamente; tomllib valida TOML con Python 3.11+. Los parsers locales se ejecutan en un proceso separado, directorio temporal, entorno reducido, entrada de hasta 64 KiB y timeout de 8 segundos. No son un sandbox de seguridad general ni se ejecutan scripts, importan módulos de los proyectos, instalan dependencias o resuelven CVE. Un parser aceptado no implica que el programa funcione.
+
+Importa informes JUnit XML y SARIF 2.1.0 JSON (máximo 512 KiB). JUnit cuenta elementos testcase, no confía en los totales de cabecera; sin casos no se infiere aprobación. Se rechazan DTD y entidades. SARIF resume niveles y localizaciones declarados sin reproducir mensajes originales. No se ejecutan analizadores externos ni se autentica el productor o el commit declarado. Los recuentos se limitan a 20.000 elementos y se conservan hasta 200 detalles por informe.
+
+El borrador guarda hasta 20 verificaciones en memoria de sesión de la página. Exporta JSON antes de limpiar o salir; incorpora voluntariamente el resumen a las evidencias del equipo (y guarda la sesión para persistirlo). Cada registro incluye SHA-256 del texto UTF-8 procesado, no una firma ni una prueba de origen; las rutas, notas y nombres pueden contener datos sensibles. Los resultados de parsers, candidatos léxicos RC4, informes externos e hipótesis IA deben mantenerse diferenciados.
 
 ## 404 Ecosystem — intercambio con GAME-STUDIO-404 (RC6)
 
