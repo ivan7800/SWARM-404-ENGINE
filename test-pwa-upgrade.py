@@ -32,8 +32,9 @@ with TemporaryDirectory() as tmp:
             old=page.evaluate("async()=>{await caches.open('unrelated-app-test');return (await caches.keys()).find(k=>k.startsWith('swarm404:'));}")
             assert old
             sw=root/'sw.js';source=sw.read_text(encoding='utf-8')
-            old_hash=re.search(r"const CACHE=PREFIX\+'([0-9a-f]{16})'",source).group(1)
-            new_hash='f'*16 if old_hash!='f'*16 else 'e'*16
+            old_hash=re.search(r"const BUILD='([0-9a-f]{16})'",source).group(1)
+            new_hash=hashlib.sha256((old_hash+'-upgrade-fixture').encode()).hexdigest()[:16]
+            assert new_hash!=old_hash
             html=root/'index.html';old_digest=hashlib.sha256(html.read_bytes()).hexdigest()
             html.write_text(html.read_text(encoding='utf-8').replace('</title>',' · UPDATE-QA</title>',1),encoding='utf-8')
             new_digest=hashlib.sha256(html.read_bytes()).hexdigest();assert old_digest!=new_digest and old_digest in source
@@ -41,6 +42,9 @@ with TemporaryDirectory() as tmp:
             page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();}")
             page.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r.waiting;}",timeout=30000)
             assert 'UPDATE-QA' not in page.title()
+            identity="async worker=>await new Promise((resolve,reject)=>{const channel=new MessageChannel();const timer=setTimeout(()=>reject(Error('No build reply')),4000);channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data);};worker.postMessage({type:'swarm-build-info'},[channel.port2]);})"
+            assert page.evaluate('async()=>('+identity+')(navigator.serviceWorker.controller)')['build']==old_hash
+            assert page.evaluate('async()=>('+identity+')((await navigator.serviceWorker.getRegistration()).waiting)')['build']==new_hash
             # Keep an uncontrolled observer and close the original tab entirely.
             # Navigation in the same tab can retain an old client in Chromium's BFCache.
             observer=ctx.new_page();observer.goto(url.rsplit('/SWARM-404-ENGINE/',1)[0]+'/')
@@ -51,13 +55,19 @@ with TemporaryDirectory() as tmp:
             cached=observer.evaluate("async ([name,path])=>{const r=await caches.match(path,{cacheName:name});return r?await r.text():'';}",[new_cache,url+'index.html'])
             assert 'UPDATE-QA</title>' in cached, 'Updated cache did not contain the new document'
             page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
-            page.goto(url+'?upgrade='+new_hash)
+            active=observer.evaluate('async scope=>('+identity+')((await navigator.serviceWorker.getRegistration(scope)).active)',url)
+            assert active['build']==new_hash,active
+            response=page.goto(url+'?upgrade='+new_hash)
+            print('Navigation response:',response.status,response.headers.get('x-swarm-build'),flush=True)
+            assert response.headers.get('x-swarm-build')==new_hash, (response.status,response.headers)
             try:
                 page.wait_for_function("navigator.serviceWorker.controller?.state==='activated' && document.title.includes('UPDATE-QA') && !document.getElementById('projectCreate').disabled")
             except Exception:
                 print('PWA diagnostics:',page.url,page.title(),page.evaluate("({controller:navigator.serviceWorker.controller?.state,caches:undefined,projectCreate:document.getElementById('projectCreate')?.disabled})"),page.evaluate('caches.keys()'),errors,flush=True)
                 raise
             observer.close()
+            assert page.evaluate('async()=>('+identity+')(navigator.serviceWorker.controller)')['build']==new_hash
+            assert old not in page.evaluate('caches.keys()')
             assert 'unrelated-app-test' in page.evaluate('caches.keys()')
             page.click('#projectOpen');page.wait_for_function("document.getElementById('projectActive').textContent==='Activo: PWA regression' && !document.getElementById('projectSave').disabled")
             assert 'Turno 1' in page.locator('#stats').inner_text()
