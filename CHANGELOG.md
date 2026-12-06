@@ -1,3 +1,9 @@
+# 1.0 — Complete Web Edition
+
+- Identidad de lanzamiento web y extensión de los controles principales bilingües.
+- Motor, esquema de partidas y funciones RC18 conservados. Desktop permanece RC18.
+- No implica certificación GOLD global, licencia de redistribución, traducción íntegra ni aceptación física.
+
 # RC18 — Final Acceptance
 
 - Validación narrativa y de rasgos, referencias espaciales y conectividad en todos los puntos de restauración.
