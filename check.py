@@ -14,7 +14,7 @@ def main():
     commands=[[shutil.which('node'),f.name] for f in sorted(root.glob('test*.mjs'))]
     commands.extend([[sys.executable,x] for x in ('test-install.py','test-sdk.py','test-recovery.py','test-proxy.py','test-web-build.py')])
     if args.browser or args.browser_offline: commands.extend([[sys.executable,x] for x in ('test-offline-ui.py','test-game-ui.py','test-ui-integration.py','test-web-offline.py')])
-    if args.browser: commands.extend([[sys.executable,'test-browser.py'],[sys.executable,'test-web-browser.py']])
+    if args.browser: commands.extend([[sys.executable,'test-browser.py'],[sys.executable,'test-web-browser.py'],[sys.executable,'test-pwa-upgrade.py']])
     failures=[]
     for cmd in commands:
         print('\n=== '+cmd[-1]+' ===',flush=True)
