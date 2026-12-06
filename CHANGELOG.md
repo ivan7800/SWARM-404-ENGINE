@@ -1,0 +1,63 @@
+# RC11 — Universal Web Edition
+
+- Compilación estática con lista blanca, rutas relativas y workflow Pages con pruebas previas al despliegue.
+- PWA con manifiesto, iconos y caché versionada por ámbito; las APIs y los datos de usuario no se cachean.
+- Modo web explícito: controles de servidor desactivados, conversaciones heurísticas y memoria léxica, sin peticiones al backend.
+- Seis plantillas y creación determinista de 1–1.000 habitantes, introducción guiada breve y guardado separado por ruta.
+- Importación/exportación JSON de la demo, versión Desktop conservada y esquema de estado 10 intacto.
+
+## v1.0.0-rc.10 — Acceptance Candidate
+- Validate direct engine restoration and game restoration, reject malformed jobs, factions, relationship IDs, positions and map nodes.
+- Validate event/secret input; avoid inherited job keys; protect the previous backup when the central file is already corrupted.
+- Add regression tests, local HTTP proxy tests (simulated Ollama and real Poppler extraction), Chromium/API test transport, and an isolated acceptance launcher.
+- Consolidate current documentation, archive prior version notes, extend CI. Keep RC status because physical and native browser validation remains pending.
+
+# 1.0.0-rc.1
+- Stronger save validation and reserved-key rejection; up to 1000 agents.
+- Faster routing, grouped encounters, optional omission of per-step snapshots in SDK and experiments.
+- Bounded event and case histories; restricted HEAD requests and HTTP security headers.
+- Light/dark switch; release checks and CI.
+- Release candidate, not Gold Master certification.
+
+## 1.0.0-rc.2
+- Planificación por utilidad y objetivos persistentes; consejo LLM opcional validado y temporal.
+- Inspector de objetivos en las tarjetas; compatibilidad con reglas anteriores mediante autonomous=false.
+- Pruebas de autonomía y regresión en CI.
+
+## 1.0.0-rc.3
+- Recuperación contextual, consolidación de vista, grafo de conocimiento y candidatos a contradicción.
+- Reranking opcional con embeddings Ollama y fallback léxico.
+- Panel Deep Memory y contexto de conversación relevante.
+
+## v1.0.0-rc.4
+- Importación documental, propuesta editable, generación de agentes, lugares y relaciones, notas de origen y extracción opcional mediante Ollama/Poppler.
+
+## v1.0.0-rc.5
+- GOAP acotado, tres objetivos persistentes, compras y transferencia real de provisiones, reevaluación contextual y controles Studio.
+- Validación de estrategias y regresión en CI.
+
+## 1.0.0-rc.6
+- Sincronización opcional por sondeo, control de revisión y parada ante conflictos.
+- Cinco puntos de restauración persistentes, con revisión y confirmación de restauración.
+- Research Lab multisemilla con estadísticas emparejadas, gráfico, CSV/JSON y repetición desde el estado inicial.
+- Nuevos endpoints y métodos SDK JavaScript/Python; tests de regresión, HTTP y CI ampliados.
+
+## 1.0.0-rc.7
+- Command Center adaptable con 13 áreas, CSS independiente y preferencia de tema.
+- Búsqueda y paginación de habitantes, inspección de ubicaciones y zoom, grafo de conocimiento visual, inspector de estrategias y resumen estadístico.
+- Carga de partidas locales validada y controles de reinicio con confirmación.
+- Prueba DOM offline en Chromium, regresión y pruebas SDK; prueba HTTP del navegador sigue pendiente por política del entorno.
+
+## 1.0.0-rc.8
+- SDK de videojuegos embebido con sesión de jugador, viajes, espera, provisiones, diálogo, alertas, indicios y decisiones narrativas.
+- Demo jugable 2D La aldea que escucha, enlazada desde Studio, con mapa y guardado independiente.
+- Proyección de estado y adaptador de coordenadas para objetos compatibles Three.js.
+- Ejemplo Node.js, pruebas de integración y Chromium offline, y recursos HTTP añadidos a la lista permitida.
+- Sin cambios en el esquema de estado del motor; no se ha integrado en juegos externos.
+
+## v1.0.0-rc.9 — Final Engineering
+- Instalador por usuario Windows/Linux, acceso directo/menú, copia del código anterior, lanzador que abre navegador tras bind.
+- Persistencia central con copia automática de la revisión anterior, validación de checkpoints, escritura temporal sincronizada y herramienta de mantenimiento.
+- Validación de campos superiores de estado y corrección de claves reservadas en creencias.
+- Rechazo de framing HTTP ambiguo, cabecera Host duplicada y cuerpo de HEAD corregido.
+- Pruebas prolongadas, recuperación, instalación y CI Windows preparado.

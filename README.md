@@ -1,0 +1,76 @@
+# SWARM-404 ENGINE · v1.0.0-rc.11
+**Autonomous Intelligence & Living Worlds — Universal Web Edition**
+
+Motor independiente de simulación multiagente, con inteligencia heurística y Ollama opcional. Diseñado para explorar mundos ficticios, videojuegos y escenarios experimentales. No predice con garantías mercados ni conductas humanas reales. Sin servicios de pago obligatorios.
+
+## Web Edition (GitHub Pages)
+
+La aplicación estática funciona en JavaScript puro, sin instalar dependencias en el dispositivo del usuario. La edición Desktop conserva Python, API y Ollama. Las plantillas temáticas reutilizan el mismo modelo económico, social y geográfico (no son motores de géneros independientes).
+
+**Publicación:** sube todos los archivos del proyecto, incluidos `.github/workflows/`, a `main`. En Settings → Pages → Build and deployment → Source, elige **GitHub Actions**. Ejecuta `Publish Web Edition` en Actions si no se ha disparado al subir el código. El workflow construye un artefacto con lista blanca de recursos, prueba la navegación bajo un subdirectorio, el guardado y la PWA offline, y solo después despliega. La URL prevista es `https://ivan7800.github.io/SWARM-404-ENGINE/`, si se crea ese repositorio. No actives Pages sobre la raíz del código fuente: el build marca explícitamente la edición web.
+
+**Alternativa:** el ZIP Web Edition contiene únicamente los recursos estáticos compilados. Puedes subirlos a la raíz de un repositorio web separado o a una rama específica y configurar Pages para publicar desde esa rama. No mezcles estos archivos compilados con la raíz del repositorio de código fuente.
+
+**Vista previa en tu PC**, desde el proyecto completo:
+
+```sh
+python build_web.py
+python -m http.server 8080 --bind 127.0.0.1 --directory dist/web
+```
+
+Abre `http://127.0.0.1:8080/`. No abras `index.html` con doble clic: los módulos necesitan HTTP(S). Primera visita online; tras instalarse el service worker los recursos pueden abrirse offline. Si hay una actualización de caché, cierra las pestañas de SWARM antes de volver a abrir. La disponibilidad offline y el almacenamiento dependen del navegador. La instalación PWA usa el menú del navegador (en iOS, Safari → Compartir → Añadir a pantalla de inicio). El botón de instalación solo aparece cuando el navegador ofrece ese evento.
+
+Los guardados web se separan por ruta del proyecto, dentro del almacenamiento del origen. No se sincronizan entre equipos; exporta JSON con frecuencia y antes de borrar datos del navegador. No guardes información confidencial: el almacenamiento del mismo origen no es una frontera de seguridad entre aplicaciones. Web no envía datos a Ollama ni a API remotas; admite chat heurístico, búsqueda léxica, TXT/MD/JSON etiquetados. Ollama, PDF, embeddings y sincronización central quedan en Desktop. La interfaz continúa en español, con algunos nombres técnicos en inglés; no hay traducción completa ni tutorial interactivo paso a paso.
+
+## Inicio rápido
+
+| Plataforma | Instalación por usuario | Uso portátil | Comprobación |
+|---|---|---|---|
+| Windows 11 | `INSTALAR.bat` | `INICIAR.bat` | `COMPROBAR.bat` |
+| Linux Mint | `sh instalar.sh` | `sh iniciar.sh` | `sh comprobar.sh` |
+
+Requisitos: Python 3.10+; Node.js 22 recomendado (necesario para SDK, mantenimiento y pruebas); Ollama opcional; Poppler (`pdftotext`) opcional para PDFs con texto. No incluye binarios ni instala dependencias automáticamente. Descomprime primero; cierra el programa antes de instalar/actualizar o ejecutar las pruebas. No requiere permisos de administrador para instalar el programa. Windows usa `%LOCALAPPDATA%\SWARM-404`; Linux `~/.local/share/SWARM-404`. La versión previa se conserva como `.previous`. La interfaz se abre en http://127.0.0.1:8040. Cierra la consola o pulsa Ctrl+C para terminar.
+
+## Qué contiene
+
+- Studio: 13 áreas de trabajo, temas, mapas esquemáticos, editores, memoria, planificación, investigación, sincronización y documentos.
+- Motor determinista: agentes, economía, necesidades, relaciones, rumores, facciones, rutas, clima, investigaciones y planificación por utilidad y GOAP.
+- Ollama: conversaciones, sugerencias de objetivos, embeddings y extracción documental. Los modelos no controlan directamente el motor. Sin Ollama se mantiene el modo heurístico; la extracción de prosa libre requiere modelo.
+- Research Lab: hasta 8 semillas, 72 turnos y 300.000 agente-turnos por lote. Exportaciones JSON/CSV; resultados descriptivos del modelo, no predicciones validadas.
+- Game SDK embebido y demo 2D «La aldea que escucha» (`/game.html`); adaptador de coordenadas 3D para objetos compatibles. No es un motor gráfico 3D ni una campaña completa.
+- API REST administrativa y clientes JavaScript/Python. El servidor escucha solo en loopback. No exponer a Internet.
+
+## Ollama opcional
+
+Instala Ollama por separado. Ejemplos: `ollama pull qwen2.5:3b` y `ollama pull nomic-embed-text`. Arranca el servicio, abre Studio y detecta/selecciona los modelos. El nombre del modelo debe coincidir con uno instalado. La inferencia real no está certificada en esta entrega; las pruebas cubren respuestas simuladas y el transporte HTTP local.
+
+## SDK y sincronización
+
+Copia el token de la consola (se regenera en cada arranque). No lo publiques. En Studio, introduce el token, descarga el estado API y activa la sincronización si deseas mantener ambos estados alineados. Si cambian las dos partes, se detiene sin fusionar ni sobrescribir. Exporta el mundo local antes de resolver un conflicto.
+
+```powershell
+$env:SWARM_TOKEN = 'TOKEN_DE_LA_CONSOLA'
+node examples/game.mjs
+python examples/simulation.py
+```
+
+En Linux usa `export SWARM_TOKEN='TOKEN_DE_LA_CONSOLA'` y `python3`. `node examples/game-local.mjs` utiliza el motor embebido sin servidor. Los endpoints y clientes se describen en `HISTORY.md` (RC6 y RC8 complementan las versiones anteriores). La demo tiene guardados independientes. El API y los guardados son administrativos; pueden contener recuerdos y secretos ficticios, no son una frontera de privacidad entre agentes.
+
+## Copias y recuperación
+
+Estado central en `~/.swarm404/state.json` (o `SWARM_STATE_FILE`), revisión anterior en `.bak`. No ejecutar dos servidores sobre el mismo archivo. Exporta también los guardados del navegador desde Studio y la demo. Las copias no están cifradas. Con servidor detenido:
+
+```sh
+node maintenance.mjs verify
+node maintenance.mjs backup copia.json
+node maintenance.mjs verify copia.json
+node maintenance.mjs restore copia.json
+```
+
+Si el estado está corrupto, no se reinicia automáticamente ni se destruye la copia anterior. Restaura explícitamente una copia validada. Importación Studio: máximo 5 millones de caracteres; petición API replace: 5 MB en bytes incluyendo envoltorio JSON. Estos límites pueden restringir guardados de poblaciones grandes.
+
+## Pruebas y publicación
+
+Ejecuta `python check.py` con la aplicación cerrada. Los tests usan directorios temporales; no modifican tu estado central. Para navegador instala las herramientas de pruebas: `python -m pip install playwright` y `python -m playwright install chromium` (Linux puede necesitar dependencias de sistema). Después `python check.py --browser`. Opción `--browser-offline` verifica DOM y transporte de prueba sin navegación HTTP nativa. No ejecuta Ollama real.
+
+Consulta `QA.md` para resultados medidos y `ACCEPTANCE.md` para las comprobaciones físicas pendientes. La CI de GitHub está preparada, no ejecutada en GitHub. Este paquete es una **Release Candidate**, no Gold Master: falta validar navegador HTTP nativo, Windows físico, Ollama real y Three.js real. El programa no es un EXE autónomo. No se ha asignado licencia ni publicado el repositorio. La evolución histórica se conserva en `HISTORY.md` y `CHANGELOG.md`.

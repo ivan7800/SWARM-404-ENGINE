@@ -1,0 +1,22 @@
+"""Real browser, static HTTP under a repository subpath, offline service worker and persistent state."""
+import os, threading, functools
+from pathlib import Path
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from tempfile import TemporaryDirectory
+import shutil
+from playwright.sync_api import sync_playwright
+from build_web import build
+with TemporaryDirectory() as tmp:
+    shutil.copytree(build(),Path(tmp)/'SWARM-404-ENGINE')
+    server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(SimpleHTTPRequestHandler,directory=tmp));threading.Thread(target=server.serve_forever,daemon=True).start()
+    try:
+        base=f'http://127.0.0.1:{server.server_port}/SWARM-404-ENGINE/'
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox']);ctx=browser.new_context(viewport={'width':1440,'height':1000});page=ctx.new_page();errors=[];api=[];page.on('pageerror',lambda e:errors.append(str(e)));ctx.on('request',lambda r:api.append(r.url) if '/api/' in r.url else None);page.on('dialog',lambda d:d.accept())
+            page.goto(base);page.wait_for_function("document.getElementById('stats').textContent.includes('Turno 0')");assert page.locator('#editionLabel').inner_text()=='WEB ENGINE';assert page.locator('#sdkPush').is_disabled();assert page.locator('#docAI').is_disabled();assert page.locator('#models').is_disabled()
+            page.wait_for_function('navigator.serviceWorker.controller !== null');page.click('#step');page.click('#save');page.reload();page.click('#load');assert 'Turno 1' in page.locator('#stats').inner_text()
+            page.select_option('#template','scifi');page.click('#applyTemplate');assert '24' in page.locator('#stats').inner_text();page.click('#run');page.click('#researchRun');assert page.locator('#researchSummary > div').count()==5
+            page.evaluate('scrollTo(0,0)');page.screenshot(path=os.environ.get('SWARM_WEB_SCREENSHOT','/tmp/swarm-web.png'));page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            ctx.set_offline(True);page.reload();page.wait_for_function("document.getElementById('stats').textContent.includes('Turno 0')");page.click('#load');assert 'Turno 1' in page.locator('#stats').inner_text();page.locator('a[href="./game.html"]').first.click();page.wait_for_selector('.person');assert page.locator('#model').is_disabled();page.click('#wait');page.click('#save');page.reload();page.click('#load');assert page.locator('#stats .stat').first.locator('strong').inner_text()=='1';page.locator('a[href="./index.html"]').click();page.wait_for_selector('#agents .agent');assert not errors,errors;assert not api,api;browser.close()
+            print('OK: native browser nested path, PWA offline reload, game navigation, persistent saves, mobile, zero API calls')
+    finally:server.shutdown();server.server_close()

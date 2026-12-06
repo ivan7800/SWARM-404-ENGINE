@@ -1,0 +1,57 @@
+"""Exercise the local HTTP proxy with a simulated Ollama service; no model downloads."""
+import json, os, shutil, subprocess, sys, tempfile, threading, unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+
+class FakeOllama(BaseHTTPRequestHandler):
+    def log_message(self,*args): pass
+    def reply(self,data):
+        raw=json.dumps(data).encode();self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
+    def do_GET(self):
+        assert self.path=='/api/tags';self.reply({'models':[{'name':'fake-test'}]})
+    def do_POST(self):
+        d=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        assert d['model']=='fake-test'
+        if self.path=='/api/embed': self.reply({'embeddings':[[1.0,0.0] for _ in d['input']]})
+        elif self.path=='/api/chat': self.reply({'message':{'content':json.dumps({'agents':[{'name':'Elena','job':'vecino','source':1}],'places':[],'organizations':[],'events':[],'relations':[]}) if d.get('format')=='json' else 'Respuesta ficticia'}})
+        else: self.send_error(404)
+
+def sample_pdf():
+    # Minimal valid one-page PDF test fixture, ASCII text, generated entirely offline.
+    stream=b'BT /F1 14 Tf 50 700 Td (Personaje: Elena) Tj ET'
+    objects=[b'<< /Type /Catalog /Pages 2 0 R >>',b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',b'<< /Length '+str(len(stream)).encode()+b' >>\nstream\n'+stream+b'\nendstream']
+    out=b'%PDF-1.4\n';offsets=[]
+    for i,obj in enumerate(objects,1): offsets.append(len(out));out+=f'{i} 0 obj\n'.encode()+obj+b'\nendobj\n'
+    xref=len(out);out+=b'xref\n0 6\n0000000000 65535 f \n'+b''.join(f'{x:010} 00000 n \n'.encode() for x in offsets)
+    return out+f'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n'.encode()
+
+class ProxyTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fake=ThreadingHTTPServer(('127.0.0.1',0),FakeOllama);cls.thread=threading.Thread(target=cls.fake.serve_forever,daemon=True);cls.thread.start();cls.temp=tempfile.TemporaryDirectory()
+        code="import server; server.BASE="+repr(f'http://127.0.0.1:{cls.fake.server_port}')+"; s=server.ThreadingHTTPServer(('127.0.0.1',8040),server.Handler); print('ready',flush=True); s.serve_forever()"
+        cls.proc=subprocess.Popen([sys.executable,'-c',code],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,env={**os.environ,'SWARM_STATE_FILE':cls.temp.name+'/state.json'})
+        if cls.proc.stdout.readline().strip()!='ready': raise RuntimeError('No se pudo iniciar servidor de prueba')
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate();cls.proc.wait(timeout=5);cls.proc.stdout.close();cls.fake.shutdown();cls.fake.server_close();cls.thread.join(timeout=5);cls.temp.cleanup()
+    def request(self,path,body=None,content_type='application/json',origin='http://127.0.0.1:8040'):
+        data=body if isinstance(body,bytes) else None if body is None else json.dumps(body).encode()
+        req=Request('http://127.0.0.1:8040/api/'+path,data=data,headers={'Content-Type':content_type,'Origin':origin})
+        with urlopen(req,timeout=10) as r: return json.load(r)
+    def test_chat_embedding_extraction(self):
+        self.assertEqual(self.request('models')['models'],['fake-test'])
+        self.assertEqual(self.request('chat',{'model':'fake-test','message':'Hola','context':{},'history':[]})['text'],'Respuesta ficticia')
+        self.assertEqual(self.request('embed',{'model':'fake-test','input':['a','b']})['embeddings'],[[1.,0.],[1.,0.]])
+        self.assertEqual(self.request('document/extract',{'model':'fake-test','text':'Personaje: Elena'})['proposal']['agents'][0]['name'],'Elena')
+    def test_rejection(self):
+        for path,body,origin,status in [('embed',{'model':'not-installed','input':['a']},'http://127.0.0.1:8040',400),('chat',{'model':'fake-test'},'http://127.0.0.1:8040',400),('embed',{'model':'fake-test','input':['a']},'https://example.com',403)]:
+            with self.assertRaises(HTTPError) as e: self.request(path,body,origin=origin)
+            self.assertEqual(e.exception.code,status)
+    @unittest.skipUnless(shutil.which('pdftotext'),'Poppler no instalado')
+    def test_real_pdf(self):
+        self.assertIn('Personaje: Elena',self.request('document/pdf',sample_pdf(),'application/pdf')['text'])
+        with self.assertRaises(HTTPError) as e: self.request('document/pdf',b'not a PDF','application/pdf')
+        self.assertEqual(e.exception.code,400)
+if __name__=='__main__': unittest.main()

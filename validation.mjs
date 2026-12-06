@@ -1,0 +1,36 @@
+// Validate untrusted save data before restoration. Legacy optional fields are allowed.
+const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const num=(x,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isFinite(x)&&x>=min&&x<=max;
+const str=(x,max=1000)=>typeof x==='string'&&x.length<=max;
+const arr=(x,max)=>Array.isArray(x)&&x.length<=max;
+const check=(v,msg)=>{if(!v)throw Error('Estado inválido: '+msg)};
+export function validateState(d){
+ check(obj(d)&&arr(d.agents,1000)&&arr(d.events,1000)&&Number.isSafeInteger(d.tick)&&num(d.tick)&&Number.isInteger(d.seed)&&num(d.seed,0,4294967295),'cabecera');
+ check(Object.keys(d).every(k=>['seed','tick','agents','events','threat','market','version','autonomous','world','narrative','documentSources'].includes(k)),'campos del motor');
+ const walk=(x,depth=0)=>{check(depth<=16,'profundidad');if(x&&typeof x==='object')for(const [k,v] of Object.entries(x)){check(!['__proto__','constructor','prototype'].includes(k),'clave reservada');walk(v,depth+1);}};walk(d);
+ const event=e=>obj(e)&&str(e.text)&&num(e.severity,0,1)&&Number.isSafeInteger(e.tick)&&num(e.tick,0,d.tick)&&(e.place==null||str(e.place,100));
+ check(d.events.every(event),'eventos');
+ if(d.autonomous!==undefined)check(typeof d.autonomous==='boolean','autonomía');
+ if(d.market!==undefined)check(obj(d.market)&&num(d.market.food)&&num(d.market.price,1,8),'mercado');
+ if(d.threat!==undefined)check(num(d.threat,0,1),'amenaza');
+ for(const [i,a] of d.agents.entries()){
+  check(obj(a)&&a.id===i&&str(a.name,80)&&a.name.trim()&&obj(a.trust)&&arr(a.memory,100),'agente');
+  for(const k of ['fear','courage','sociability','honesty','hunger','energy'])if(a[k]!==undefined)check(num(a[k],0,1),k);
+  for(const k of ['money','food'])if(a[k]!==undefined)check(num(a[k]),k);
+  check(Object.entries(a.trust).every(([k,v])=>/^(0|[1-9]\d*)$/.test(k)&&Number(k)<d.agents.length&&num(v,-1,1)),'relaciones');
+  check(a.family==null||num(a.family)||str(a.family,40),'familia');
+  if(a.job!==undefined)check(['agricultor','comerciante','medico','guardia','artesano','vecino'].includes(a.job),'profesión');
+  if(a.faction!==undefined)check(['civil','culto'].includes(a.faction),'facción');
+  for(const k of ['position','destination','location','action','job','faction'])if(a[k]!==undefined)check(str(a[k],100),k);
+  for(const k of ['memory','longTerm'])if(a[k]!==undefined)check(arr(a[k],100)&&a[k].every(m=>event(m)&&(m.confidence===undefined||num(m.confidence,0,1))&&(m.lastSeen===undefined||num(m.lastSeen,0,d.tick))&&(m.claim===undefined||str(m.claim,1000))),'memoria');
+  if(a.strategy!==undefined){const t=a.strategy;check(obj(t)&&['provisiones','reserva','cooperacion'].includes(t.objective)&&['active','done'].includes(t.status)&&num(t.since,0,d.tick)&&arr(t.steps,4)&&t.steps.every(x=>['trabajar','comprar','ahorrar','ayudar'].includes(x))&&str(t.reason,100),'estrategia');}
+  if(a.goal!==undefined)check(obj(a.goal)&&str(a.goal.goal,40)&&str(a.goal.target,100)&&num(a.goal.since,0,d.tick)&&str(a.goal.reason,100),'objetivo');
+  if(a.advice!==undefined)check(obj(a.advice)&&['alimentarse','recuperarse','seguridad','trabajar','socializar','vigilar'].includes(a.advice.goal)&&num(a.advice.until,0,d.tick+6),'consejo');
+  if(a.secrets!==undefined)check(arr(a.secrets,50)&&a.secrets.every(x=>str(x,2000)),'secretos');
+  if(a.beliefs!==undefined)check(obj(a.beliefs)&&Object.keys(a.beliefs).length<=200&&Object.values(a.beliefs).every(b=>obj(b)&&num(b.confidence,0,1)&&num(b.tick,0,d.tick)&&str(b.source,100)),'creencias');
+ }
+ if(d.world!==undefined){const w=d.world;check(obj(w)&&obj(w.hazards)&&Object.values(w.hazards).every(x=>num(x,0,1))&&['despejado','nublado','lluvia','niebla'].includes(w.weather),'mundo');const node=n=>arr(n,3)&&n.length===3&&num(n[0],0,100)&&num(n[1],0,10000)&&str(n[2],100)&&n[2].trim();
+  if(w.custom!==undefined)check(obj(w.custom)&&Object.keys(w.custom).length<=2000&&Object.entries(w.custom).every(([id,c])=>/^custom-[a-z0-9-]{1,40}$/.test(id)&&obj(c)&&node(c.node)&&str(c.connect,100)),'ubicaciones personalizadas');
+  if(w.layout!==undefined)check(obj(w.layout)&&Object.keys(w.layout).length<=2000&&Object.values(w.layout).every(node),'diseño del mapa');}
+ if(d.narrative!==undefined){const n=d.narrative;check(obj(n)&&arr(n.cases,1000)&&arr(n.timeline,1000)&&obj(n.alliances)&&Number.isSafeInteger(n.nextId)&&n.nextId>0,'narrativa');check(n.cases.every(c=>obj(c)&&num(c.id,1)&&num(c.subject,0,d.agents.length-1)&&['open','closed'].includes(c.status)&&arr(c.clues,1000)&&c.clues.every(x=>obj(x)&&num(x.agent,0,d.agents.length-1)&&num(x.confidence,0,1))&&str(c.place,100)&&num(c.deadline)),'casos');}
+}

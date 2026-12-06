@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';
+import {extractDocument,buildDocumentWorld} from './documents.mjs';
+const d=extractDocument('Personaje: Elena | agricultor\nPersonaje: Mateo\nLugar: Bosque norte\nOrganización: Consejo\nSuceso: Ruido\nRelación: Elena | Mateo | 0.6');
+const s=buildDocumentWorld(d);assert.equal(s.agents.length,2);assert.equal(s.agents[0].trust[1],.6);assert.equal(s.documentSources.events[0].source,5);assert.equal(s.events.length,0);assert.equal(s.agents[0].memory.length,0);for(let i=0;i<24;i++)s.step();assert.equal(s.tick,24);assert.throws(()=>buildDocumentWorld({...d,relations:[{from:'Elena',to:'Nadie',trust:1,source:1}]}));assert.throws(()=>buildDocumentWorld(extractDocument('texto libre')));assert.throws(()=>extractDocument('x'.repeat(200001)));console.log('Document Intelligence OK');
