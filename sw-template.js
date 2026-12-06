@@ -4,7 +4,24 @@ const CACHE=PREFIX+'__BUILD_HASH__';
 const FILES=__FILES__;
 const root=new URL(self.registration.scope);
 const urls=new Set(FILES.map(f=>new URL(f,root).href));
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll([...urls].map(url=>new Request(url,{cache:'reload'}))))));
+const hashes=__ASSET_HASHES__;
+async function installVerified(){
+ const cache=await caches.open(CACHE);
+ try{
+  // Fetch a version-specific URL, but store under the canonical offline key.
+  // Never activate a partially downloaded or mixed-version artifact.
+  for(const name of FILES){
+   const canonical=new URL(name,root),versioned=new URL(canonical);
+   versioned.searchParams.set('swarm-build',CACHE.slice(PREFIX.length));
+   const response=await fetch(versioned,{cache:'no-store',credentials:'same-origin',redirect:'error'});
+   if(!response.ok)throw Error('Asset unavailable');
+   const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+   if(actual!==hashes[name])throw Error('Asset version mismatch');
+   await cache.put(canonical.href,response);
+  }
+ }catch(e){await caches.delete(CACHE);throw e;}
+}
+self.addEventListener('install',event=>event.waitUntil(installVerified()));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
  const req=event.request;if(req.method!=='GET')return;
