@@ -1,7 +1,7 @@
 name: Quality
 on:
   push:
-    branches: [main, premium-studio-rc12]
+    branches: [main, premium-studio-rc12, living-worlds-rc13]
   pull_request:
   workflow_dispatch:
 permissions:
