@@ -36,25 +36,23 @@ with TemporaryDirectory() as tmp:
             page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();}")
             page.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r.waiting;}",timeout=30000)
             assert 'UPDATE-QA' not in page.title()
-            # Leave the worker scope before opening the new app. Reopening immediately
-            # can create another old-version client before activation has completed.
-            page.goto(url.rsplit('/SWARM-404-ENGINE/',1)[0]+'/')
-            page.wait_for_function("async scope=>{const r=await navigator.serviceWorker.getRegistration(scope);return r?.active?.state==='activated'&&!r.waiting&&!r.installing;}",arg=url,timeout=30000)
+            # Keep an uncontrolled observer and close the original tab entirely.
+            # Navigation in the same tab can retain an old client in Chromium's BFCache.
+            observer=ctx.new_page();observer.goto(url.rsplit('/SWARM-404-ENGINE/',1)[0]+'/')
+            page.close()
+            observer.wait_for_function("async scope=>{const r=await navigator.serviceWorker.getRegistration(scope);return r?.active?.state==='activated'&&!r.waiting&&!r.installing;}",arg=url,timeout=30000)
             new_cache=old.replace(old_hash,new_hash)
-            page.wait_for_function("async names=>{const k=await caches.keys();return k.includes(names[0])&&!k.includes(names[1]);}",arg=[new_cache,old],timeout=30000)
-            cached=page.evaluate("async ([name,path])=>{const c=await caches.open(name);const r=await c.match(path);return r?await r.text():'';}",[new_cache,url+'index.html'])
+            observer.wait_for_function("async names=>{const k=await caches.keys();return k.includes(names[0])&&!k.includes(names[1]);}",arg=[new_cache,old],timeout=30000)
+            cached=observer.evaluate("async ([name,path])=>{const r=await caches.match(path,{cacheName:name});return r?await r.text():'';}",[new_cache,url+'index.html'])
             assert 'UPDATE-QA</title>' in cached, 'Updated cache did not contain the new document'
-            page.on('dialog',lambda d:d.accept())
-            page.goto(url)
-            page.wait_for_function("navigator.serviceWorker.controller?.state==='activated'")
-            # The first navigation may race controller assignment; explicitly reload
-            # after the new worker controls this document, as an installed user would.
-            page.reload()
+            page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+            page.goto(url+'?upgrade='+new_hash)
             try:
                 page.wait_for_function("navigator.serviceWorker.controller?.state==='activated' && document.title.includes('UPDATE-QA') && !document.getElementById('projectCreate').disabled")
             except Exception:
-                print('PWA diagnostics:',page.url,page.title(),page.evaluate("({controller:navigator.serviceWorker.controller?.state,projectCreate:document.getElementById('projectCreate')?.disabled,body:document.body?.innerText.slice(0,200)})"),errors,flush=True)
+                print('PWA diagnostics:',page.url,page.title(),page.evaluate("({controller:navigator.serviceWorker.controller?.state,caches:undefined,projectCreate:document.getElementById('projectCreate')?.disabled})"),page.evaluate('caches.keys()'),errors,flush=True)
                 raise
+            observer.close()
             assert 'unrelated-app-test' in page.evaluate('caches.keys()')
             page.click('#projectOpen');page.wait_for_function("document.getElementById('projectActive').textContent==='Activo: PWA regression' && !document.getElementById('projectSave').disabled")
             assert 'Turno 1' in page.locator('#stats').inner_text()
