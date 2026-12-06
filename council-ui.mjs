@@ -1,3 +1,4 @@
+import {workflowSpec,workflowSteps,workflowManifest} from './workflows.mjs';
 import {MAX_SOURCE,MAX_REPORT,digest,localCheck,lockCheck,parseSarif,parseJUnit,checkedRemote,recordCheck,recordImport,verificationEvidence} from './verification.mjs';
 import {readRequestFile,makeHandoff,MAX_PACKET} from './ecosystem-bridge.mjs';
 import {openMemoryStore,makeRecord,exportMemory,readMemory,lexicalSearch,semanticCandidates,rerank,evidenceFrom,compareAudits} from './intelligence-memory.mjs';
@@ -19,8 +20,8 @@ for(const role of ROLES.slice(0,3)){const l=el('label',undefined,'role'),c=el('i
 function input(){return {title:$('title').value,task:$('task').value,mode:$('mode').value,evidence,roles:[...$('roleChoices').querySelectorAll('input:checked')].map(x=>x.value)};}
 function loadLibrary(){try{const data=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(data))return [];return data.slice(0,12).filter(x=>typeof x.id==='string'&&typeof x.name==='string');}catch{return [];}}
 function library(){const list=loadLibrary(),s=$('library');s.replaceChildren(...list.map(x=>new Option(x.name,x.id)));$('open').disabled=busy||!list.length;$('delete').disabled=busy||!list.length;}
-function renderEvidence(){const list=$('evidenceList');list.replaceChildren();evidence.forEach((e,i)=>{const row=el('div',undefined,'entry'),b=el('button','Quitar');b.disabled=!!session||busy;b.onclick=()=>{evidence.splice(i,1);renderEvidence();};row.append(el('span','E'+(i+1)+' · '+e.name+' · '+e.text.length+' caracteres'),b);list.append(row);});$('evidenceCount').textContent=evidence.length+'/12 · '+evidence.reduce((n,e)=>n+e.text.length,0)+'/'+MAX_EVIDENCE+' caracteres';}
-function appendEvidence(name,text){if(evidence.length>=12||!name.trim()||name.length>180||!text.trim()||evidence.reduce((n,e)=>n+e.text.length,0)+text.length>MAX_EVIDENCE)throw Error('Evidencia vacía o límite alcanzado (12 archivos / 16.000 caracteres).');evidence.push({name,text});renderEvidence();}
+function renderEvidence(){const list=$('evidenceList');list.replaceChildren();evidence.forEach((e,i)=>{const row=el('div',undefined,'entry'),b=el('button','Quitar');b.disabled=!!session||busy;b.onclick=()=>{evidence.splice(i,1);renderEvidence();renderWorkflow();};row.append(el('span','E'+(i+1)+' · '+e.name+' · '+e.text.length+' caracteres'),b);list.append(row);});$('evidenceCount').textContent=evidence.length+'/12 · '+evidence.reduce((n,e)=>n+e.text.length,0)+'/'+MAX_EVIDENCE+' caracteres';}
+function appendEvidence(name,text){if(evidence.length>=12||!name.trim()||name.length>180||!text.trim()||evidence.reduce((n,e)=>n+e.text.length,0)+text.length>MAX_EVIDENCE)throw Error('Evidencia vacía o límite alcanzado (12 archivos / 16.000 caracteres).');evidence.push({name,text});renderEvidence();renderWorkflow();}
 function setInput(v){$('title').value=v.title;$('task').value=v.task;$('mode').value=v.mode;evidence=v.evidence.map(e=>({...e}));for(const c of $('roleChoices').querySelectorAll('input'))c.checked=v.roles.includes(c.value);$('modeDesc').textContent=MODES[v.mode];renderEvidence();}
 function render(){
  const frozen=!!session||busy,complete=session&&session.results.length===session.input.roles.length,role=session?.input.roles[session.results.length],ollama=$('provider').value==='ollama',gateway=$('provider').value==='gateway',automatic=ollama||gateway;
@@ -37,7 +38,7 @@ function render(){
  for(const r of session.results){const card=el('article',undefined,'result');card.append(el('h3',ROLES.find(x=>x.id===r.role).name),el('small',r.source),el('pre',r.text));if(r.usage)card.append(el('small',usageText(r.usage)));$('results').append(card);}
  if(role&&!automatic){$('manualTitle').textContent=ROLES.find(r=>r.id===role).name;$('prompt').value=manualPrompt(promptFor(session.input,role,session.results));}
  }
- renderEvidence();library();renderRepoControls();renderGateway();renderUsage();renderAuditControls();renderMemoryControls();renderBridgeControls();renderVerificationControls();
+ renderEvidence();library();renderRepoControls();renderGateway();renderUsage();renderAuditControls();renderMemoryControls();renderBridgeControls();renderVerificationControls();renderWorkflow();
 }
 async function request(path,body,timeout=140000,token=''){if(webEdition)throw Error('Disponible solo en Desktop');const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);try{const r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,cache:'no-store'});const d=await r.json();if(!r.ok){const e=Error(d.error||'Error HTTP '+r.status);e.cloudRemaining=d.cloudRemaining;throw e;}return d;}finally{clearTimeout(timer);}}
 function renderBridgeControls(){
@@ -81,7 +82,7 @@ function drawVerification(){
  if(!parser)card.append(el('p',JSON.stringify(v.counts??v.levels)+' · total '+v.total+(v.capped?' · detalle limitado':'')));
  root.append(card);
  }
- renderVerificationControls();
+ renderVerificationControls();renderWorkflow();
 }
 function resetVerification(){verificationRecords=[];verifySource=null;verifyLock=null;$('verifyCommit').value='';verifyStatus('');drawVerification();}
 async function readVerifyFile(f,max){if(!f||f.size>max)throw Error('Archivo demasiado grande o no seleccionado');return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer());}
@@ -113,6 +114,31 @@ $('verifyAttach').onclick=()=>{if(busy||session||!verificationRecords.length)ret
 $('verifyExport').onclick=()=>{if(!busy&&verificationRecords.length)download(JSON.stringify({format:'swarm-verification-bundle-v1',records:verificationRecords},null,2),'application/json','swarm-verification.json');};
 $('verifyClear').onclick=()=>{if(!busy&&confirm('¿Limpiar comprobaciones? Conserva antes un informe si lo necesitas.'))resetVerification();};
 if(webEdition)for(const option of $('verifyKind').options)if(!['json','lock'].includes(option.value))option.disabled=true;
+function wfState(){
+ return {defined:!!$('title').value.trim()&&!!$('task').value.trim(),inventory:!!repoData,audit:!!auditResult,auditPartial:!!auditResult&&(auditResult.stopped||auditResult.errors.length>0||auditResult.treePartial||auditResult.findingsCapped||auditResult.read.length<auditResult.eligibleFiles),evidence:evidence.length,verifications:verificationRecords.length,teamStarted:!!session,teamComplete:!!session&&session.results.length===session.input.roles.length,completedRoles:session?.results.length??0,repository:repoData?.full,commit:repoData?.commit};
+}
+function renderWorkflow(){
+ const kind=$('wfKind').value,spec=workflowSpec(kind),state=wfState();
+ $('wfKind').disabled=busy||!!session;$('wfApply').disabled=busy||!!session;$('wfRun').disabled=busy||!!session||!spec.repository||!$('repoUrl').value.trim();$('wfExport').disabled=busy;
+ const labels={ready:'Disponible',partial:'Parcial',pending:'Pendiente',optional:'Opcional',manual:'Revisión manual'};
+ $('wfSteps').replaceChildren(...workflowSteps(kind,state).map(x=>{const box=el('div',undefined,'step');box.dataset.state=x.state==='ready'?'done':x.state==='partial'?'active':'pending';box.append(el('strong',x.label),el('small',labels[x.state]));return box;}));
+}
+for(const id of ['wfKind','title','task','repoUrl'])$(id).addEventListener('input',renderWorkflow);
+$('wfApply').onclick=()=>{if(busy||session)return;const spec=workflowSpec($('wfKind').value);if(($('title').value.trim()||$('task').value.trim())&&!confirm('¿Sustituir título y objetivo? Las evidencias se conservan.'))return;$('title').value=spec.title;$('task').value=spec.goal;$('mode').value=spec.mode;$('mode').onchange();$('wfStatus').textContent='Objetivo preparado. Revisa y adapta la tarea.';renderWorkflow();};
+$('wfRun').onclick=async()=>{
+ if(busy||session||!workflowSpec($('wfKind').value).repository)return;
+ const url=$('repoUrl').value.trim();
+ if(!url||!confirm('¿Consultar GitHub y auditar un lote prioritario de hasta '+$('auditLimit').value+' archivos? No se enviará información a IA ni se ejecutará código.'))return;
+ $('wfStatus').textContent='Consultando inventario…';
+ await inspectCurrentRepo();
+ if(!repoData){$('wfStatus').textContent='No se pudo leer el inventario; consulta el error de GitHub.';return;}
+ $('wfStatus').textContent='Auditando el commit fijado…';
+ await runCurrentAudit(true);
+ if(!auditResult){$('wfStatus').textContent='No se obtuvo una auditoría; consulta el módulo de auditoría.';return;}
+ $('wfStatus').textContent='Auditoría disponible. Revisa los hallazgos antes de añadir evidencias al equipo.';
+ renderWorkflow();
+};
+$('wfExport').onclick=()=>{if(!busy)download(JSON.stringify(workflowManifest($('wfKind').value,wfState()),null,2),'application/json','swarm-workflow-status.json');};
 function repoStatus(t){$('repoStatus').textContent=t;}
 function renderRepoControls(){
  const frozen=!!session||busy;
@@ -131,10 +157,11 @@ function renderRepoFiles(){
 }
 $('repoFilter').oninput=renderRepoFiles;
 $('repoFile').onchange=clearPreview;
-$('repoInspect').onclick=async()=>{
+async function inspectCurrentRepo(){
  if(busy||session)return;busy=true;repoData=null;clearAudit();clearPreview();$('repoDetails').hidden=true;render();repoStatus('Consultando inventario público de GitHub…');
  try{repoData=await inspectRepo($('repoUrl').value,fetch,bridgeRequest?.commit??null);$('repoSummary').textContent=repoData.full+' · '+repoData.branch+' · commit '+repoData.commit+' · '+repoData.total+' blobs visibles · '+repoData.files.length+' archivos candidatos'+(repoData.truncated?' · ÁRBOL PARCIAL':'');$('repoChecks').replaceChildren(...repoData.observations.map(t=>el('li',t)));$('repoFilter').value='';$('repoDetails').hidden=false;renderRepoFiles();repoStatus('Inventario leído. Selecciona archivos; aún no se ha enviado nada a una IA.');}catch(e){repoStatus('No se pudo examinar: '+e.message);}finally{busy=false;render();}
-};
+}
+$('repoInspect').onclick=inspectCurrentRepo;
 $('repoRead').onclick=async()=>{
  if(busy||session||!repoData)return;const entry=repoData.files.find(f=>f.path===$('repoFile').value);if(!entry)return;
  busy=true;clearPreview();render();repoStatus('Leyendo blob fijado al commit…');
@@ -164,11 +191,12 @@ function drawAudit(){
  architecture.append(el('p',r.method,'muted'));renderAuditControls();
 }
 $('auditSeverity').onchange=drawAudit;
-$('auditRun').onclick=async()=>{if(busy||session||!repoData)return;const batch=selectBatch(repoData,Number($('auditLimit').value));if(!batch.length){$('auditStatus').textContent='No hay archivos candidatos para las reglas actuales.';return;}
- if(!confirm('¿Leer hasta '+batch.length+' archivos públicos del commit seleccionado? Se consumirán solicitudes GitHub. No se enviará código a ninguna IA.'))return;
+async function runCurrentAudit(preconfirmed=false){if(busy||session||!repoData)return;const batch=selectBatch(repoData,Number($('auditLimit').value));if(!batch.length){$('auditStatus').textContent='No hay archivos candidatos para las reglas actuales.';return;}
+ if(!preconfirmed&&!confirm('¿Leer hasta '+batch.length+' archivos públicos del commit seleccionado? Se consumirán solicitudes GitHub. No se enviará código a ninguna IA.'))return;
  clearAudit();busy=true;auditing=true;auditStopped=false;render();
  try{auditResult=await auditBatch(repoData,batch,readBlob,{onProgress:p=>{$('auditStatus').textContent=p.attempted+'/'+p.total+' · '+p.path;},isStopped:()=>auditStopped});drawAudit();$('auditStatus').textContent=auditResult.stopped?'Auditoría parcial. Consulta errores y cobertura.':'Auditoría terminada. Verifica los candidatos en contexto.';}catch(e){$('auditStatus').textContent=e.message;}finally{busy=false;auditing=false;auditStopped=false;render();}
-};
+}
+$('auditRun').onclick=()=>runCurrentAudit();
 $('auditStop').onclick=()=>{auditStopped=true;$('auditStatus').textContent='Se detendrá tras la lectura actual.';renderAuditControls();};
 $('auditEvidence').onclick=()=>{if(!auditResult||busy||session)return;try{const e=auditEvidence(auditResult);appendEvidence(e.name,e.text);$('auditStatus').textContent='Resumen añadido a evidencias. No incluye valores de secretos.';}catch(e){$('auditStatus').textContent=e.message;}};
 $('auditMD').onclick=()=>{if(auditResult&&!busy)download(auditMarkdown(auditResult),'text/markdown','swarm-code-audit.md');};
